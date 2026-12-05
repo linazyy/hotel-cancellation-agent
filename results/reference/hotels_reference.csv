@@ -1,0 +1,33 @@
+metric,group,n,cancellations,rate
+rows_raw,all,119390,44224,0.37041628277075134
+overall,all,119204,44194,0.370742592530452
+deposit_type,No Deposit,104456,29665,0.2839951750019147
+deposit_type,Non Refund,14586,14493,0.9936240230357878
+deposit_type,Refundable,162,36,0.2222222222222222
+lead_time_bin,0-7,19632,1882,0.0958638956805216
+lead_time_bin,181-365,21533,11942,0.5545906283379
+lead_time_bin,31-90,29528,11140,0.3772690327824438
+lead_time_bin,8-30,18944,5282,0.2788217905405405
+lead_time_bin,91-180,26420,11819,0.44735049205147615
+lead_time_bin,>365,3147,2129,0.6765173180807118
+market_segment,Aviation,235,52,0.22127659574468084
+market_segment,Complementary,728,89,0.12225274725274725
+market_segment,Corporate,5282,991,0.18761832639151838
+market_segment,Direct,12581,1933,0.15364438438915826
+market_segment,Groups,19790,12094,0.6111167256189995
+market_segment,Offline TA/TO,24181,8301,0.3432860510318018
+market_segment,Online TA,56407,20734,0.3675784920311309
+hotel,City Hotel,79158,33074,0.4178225826827358
+hotel,Resort Hotel,40046,11120,0.2776806672326824
+country_excluded,PRT,48478,27501,0.5672882544659433
+country_excluded,not PRT,70726,16693,0.23602352741566043
+parking_excluded,1+ spaces,7409,0,0.0
+parking_excluded,0 spaces,111795,44194,0.39531284941186995
+outcome_by_reservation_status,Canceled,43017,43017,1.0
+outcome_by_reservation_status,Check-Out,75166,0,0.0
+outcome_by_reservation_status,No-Show,1207,1207,1.0
+parking_excluded_raw,1+ spaces,7416,0,0.0
+country_PRT_share,cancelled,44194,27501,0.6222790424039463
+country_PRT_share,kept,75010,20977,0.2796560458605519
+duplicate_rows_raw,exact copies of an earlier row,31994,20199,0.26797889270458164
+overall_dedup,all,87224,24004,0.27519948637989544

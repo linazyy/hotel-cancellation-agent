@@ -1,4 +1,8 @@
 .venv/
 docs/course/
 __pycache__/
+.pytest_cache/
 .DS_Store
+# rebuilt by scripts with fixed seeds (clean.py, make_variants.py)
+data/derived/*
+!data/derived/.gitkeep

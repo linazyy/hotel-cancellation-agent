@@ -1,0 +1,422 @@
+"""Unit and golden tests for the agent's tools.
+
+    .venv/bin/python -m pytest -q
+
+Unit tests use tiny hand-made tables with known answers. The golden test runs the
+agent's clean + segments steps on data/raw/hotels.csv and compares them with
+tests/reference.py, which shares no code with src/cancel_agent/.
+"""
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src" / "cancel_agent"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+import contract  # noqa: E402
+import segments as seg_mod  # noqa: E402
+from clean import _bin, _count_bin, clean  # noqa: E402
+from common import wilson  # noqa: E402
+from contract import is_pii, leakage_reason, suggest_mapping  # noqa: E402
+from report_check import report_check  # noqa: E402
+from segments import hypothesis_result, revenue_at_risk, segments, theory_verdict, verdict  # noqa: E402
+from validate import validate  # noqa: E402
+
+RAW = ROOT / "data" / "raw" / "hotels.csv"
+
+
+@pytest.fixture
+def run_dir(tmp_path):
+    """A throwaway run folder; also removes the matching data/derived/<name> folder."""
+    run = tmp_path / f"pytest_{tmp_path.name}"
+    yield run
+    shutil.rmtree(ROOT / "data" / "derived" / run.name, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ Wilson CI
+def test_wilson_known_values():
+    lo, hi = wilson(50, 100)
+    assert lo == pytest.approx(0.4038, abs=1e-4)
+    assert hi == pytest.approx(0.5962, abs=1e-4)
+
+
+def test_wilson_edges():
+    lo, hi = wilson(0, 10)
+    assert lo == 0.0 and 0 < hi < 0.35
+    lo, hi = wilson(10, 10)
+    assert hi == 1.0 and lo > 0.65
+
+
+# -------------------------------------------------------------- decision rule
+def _v(k, n, overall):
+    lo, hi = wilson(k, n)
+    return verdict(n, k / n, lo, hi, overall)
+
+
+def test_rule_min_n_boundary():
+    assert _v(399, 399, 0.3) == "too small to judge"      # n = 399: never judged
+    assert _v(400, 400, 0.3) == "high-risk"               # n = 400: judged
+
+
+def test_rule_exactly_ten_pp_is_flagged():
+    assert _v(160, 400, 0.3) == "high-risk"               # 40% vs 30%: exactly +10 pp
+    assert _v(159, 400, 0.3) == "not flagged"             # 39.75%: just under
+    assert _v(80, 400, 0.3) == "low-risk"                 # 20%: exactly -10 pp
+    assert _v(81, 400, 0.3) == "not flagged"
+
+
+def test_rule_ci_clause(monkeypatch):
+    # with n >= 400 a +10 pp segment always clears the CI clause, so lower min_n to test it
+    monkeypatch.setitem(contract.CONFIG, "min_n", 10)
+    monkeypatch.setattr(seg_mod, "CONFIG", contract.CONFIG)
+    assert _v(9, 20, 0.3) == "not flagged"                # 45% (+15 pp) but CI low ~0.26 < 0.30
+    assert _v(11, 20, 0.3) == "high-risk"                 # 55%, CI low ~0.34 > 0.30
+
+
+# ----------------------------------------------------------------- hypotheses
+@pytest.mark.parametrize("verdicts, expected, result", [
+    (["high-risk", "high-risk"], "high-risk", "supported"),
+    (["high-risk", "too small to judge"], "high-risk", "too small to judge"),
+    (["too small to judge", "too small to judge"], "high-risk", "too small to judge"),
+    (["high-risk", "not flagged"], "high-risk", "not supported"),
+    (["high-risk", "low-risk"], "high-risk", "contradicted"),
+    (["low-risk", "low-risk"], "low-risk", "supported"),
+    (["low-risk", "high-risk"], "low-risk", "contradicted"),
+])
+def test_hypothesis_result(verdicts, expected, result):
+    assert hypothesis_result(verdicts, expected) == result
+
+
+# plan.md, "What would prove the theory wrong", written out cell by cell (rows H1, columns H2)
+RESULTS = ["supported", "not supported", "contradicted", "too small to judge", "not testable"]
+S, F, I = "not falsified", "not supported", "inconclusive"
+THEORY_TABLE = [
+    #  H2: supp  not-sup  contra  small  not-testable
+    [S, I, I, S, S],   # H1 supported
+    [I, F, F, I, I],   # H1 not supported
+    [I, F, F, I, I],   # H1 contradicted
+    [S, I, I, I, I],   # H1 too small to judge
+    [S, I, I, I, I],   # H1 not testable
+]
+
+
+@pytest.mark.parametrize("i, h1", list(enumerate(RESULTS)))
+@pytest.mark.parametrize("j, h2", list(enumerate(RESULTS)))
+def test_theory_verdict_all_25_cells(i, h1, j, h2):
+    assert theory_verdict(h1, h2).startswith(THEORY_TABLE[i][j])
+
+
+def test_theory_verdict_mixed_is_inconclusive():
+    assert theory_verdict("supported", "contradicted").startswith("inconclusive (mixed")
+    assert theory_verdict("not supported", "supported").startswith("inconclusive (mixed")
+
+
+# ------------------------------------------------------------- revenue, bins
+def test_revenue_at_risk_counts_only_cancelled():
+    df = pd.DataFrame({"is_canceled": [1, 1, 0], "adr": [100.0, 50.0, 999.0], "nights": [2, 3, 5]})
+    assert revenue_at_risk(df) == 100 * 2 + 50 * 3
+
+
+def test_revenue_at_risk_missing_columns_is_nan():
+    assert pd.isna(revenue_at_risk(pd.DataFrame({"is_canceled": [1]})))
+
+
+def test_bins():
+    x = pd.Series([0, 7, 8, 30, 31, 400])
+    assert _bin(x, [0, 7, 30]).tolist() == ["0-7", "0-7", "8-30", "8-30", ">30", ">30"]
+    assert _count_bin(pd.Series([0, 1, 2, 5]), 2).tolist() == ["0", "1", "2+", "2+"]
+
+
+# ---------------------------------------------------------------- contract
+@pytest.mark.parametrize("col", ["guest_name", "guest_email", "Phone Number", "customer_id", "credit_card",
+                                 "first name", "LastName", "date_of_birth"])
+def test_pii_detected(col):
+    assert is_pii(col)
+
+
+@pytest.mark.parametrize("col", ["hotel", "hotel_name", "customer_type", "market_segment", "agent",
+                                 "arrival_date_week_number", "room_type_name", "adr"])
+def test_pii_not_overdetected(col):
+    assert not is_pii(col)
+
+
+@pytest.mark.parametrize("col", ["reservation_status", "reservation_status_date", "assigned_room_type",
+                                 "country", "checkin_date", "no_show_flag", "cancellation_date",
+                                 "required_car_parking_spaces", "required_car_parking_space", "car_parking"])
+def test_leakage_detected(col):
+    assert leakage_reason(col)
+
+
+@pytest.mark.parametrize("col", ["is_canceled", "is_cancelled", "cancellation", "lead_time", "arrival_date_month"])
+def test_outcome_and_normal_columns_not_leakage(col):
+    assert leakage_reason(col) is None
+
+
+def test_suggest_mapping_hotels_header():
+    cols = list(pd.read_csv(RAW, nrows=0).columns)
+    m = suggest_mapping(cols)
+    assert m["fields"]["is_canceled"]["column"] == "is_canceled"
+    assert m["fields"]["adr"]["column"] == "adr"
+    for c in ("reservation_status", "reservation_status_date", "assigned_room_type", "country",
+              "required_car_parking_spaces"):
+        assert c in m["excluded_leakage"]
+    assert "required_car_parking_spaces" not in {v["column"] for v in m["fields"].values()}
+    assert set(m["excluded_post_booking"]) == {"booking_changes", "days_in_waiting_list"}
+    assert m["dropped_pii"] == []
+    assert "nights" in m["missing_fields"]           # derived later from weekend + week nights
+    assert m["fields"]["previous_bookings_not_canceled"]["column"] == "previous_bookings_not_canceled"
+    assert m["fields"]["meal"]["column"] == "meal"
+    assert m["currency"] is None                      # never guessed from column names
+    assert set(m["unmapped"]) == {"arrival_date_year", "arrival_date_week_number", "arrival_date_day_of_month",
+                                  "reserved_room_type", "agent", "company"}
+
+
+def test_money_label():
+    assert contract.money_label({"currency": "GBP"}) == "GBP"
+    assert contract.money_label({}) == "in the file's currency (assumed EUR)"
+
+
+def test_no_dataset_column_names_outside_contract():
+    """Tools use the contract's standard field names; a hotels.csv-only name must not appear outside contract.py."""
+    header = list(pd.read_csv(RAW, nrows=0).columns)
+    raw_only = [c for c in header if c not in contract.FIELDS]
+    hits = []
+    for py in sorted((ROOT / "src" / "cancel_agent").glob("*.py")):
+        if py.name == "contract.py":
+            continue
+        text = py.read_text()
+        hits += [f"{py.name}: {c}" for c in raw_only if re.search(rf"\b{re.escape(c)}\b", text)]
+    assert hits == []
+
+
+def test_suggest_mapping_other_pms_and_pii():
+    cols = ["guest_name", "guest_email", "booking_status", "avg_price_per_room", "no_of_week_nights",
+            "market_segment_type", "repeated_guest"]
+    m = suggest_mapping(cols)
+    assert set(m["dropped_pii"]) == {"guest_name", "guest_email"}
+    assert m["fields"]["is_canceled"]["column"] == "booking_status"
+    assert m["fields"]["adr"]["column"] == "avg_price_per_room"
+    assert m["fields"]["market_segment"]["column"] == "market_segment_type"
+    assert "guest_name" not in {v["column"] for v in m["fields"].values()}
+
+
+# --------------------------------------------------------------- validate
+def test_validate_rejects_mapped_pii_and_unlisted_pii(run_dir, tmp_path):
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"guest_email": ["a@example.com", "b@example.com"], "is_canceled": [0, 1],
+                  "adr": [10, 20]}).to_csv(csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "dropped_pii": [],
+        "fields": {"is_canceled": {"column": "is_canceled", "positive_values": [1]},
+                   "adr": {"column": "guest_email"}}}))
+    errors = " | ".join(validate(run_dir)["errors"])
+    assert "looks like personal data" in errors
+    assert "not listed in dropped_pii" in errors
+
+
+def test_validate_rejects_leakage_and_missing_coding(run_dir, tmp_path):
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"is_canceled": [0, 1], "reservation_status": ["Check-Out", "Canceled"]}).to_csv(csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "dropped_pii": [],
+        "fields": {"is_canceled": {"column": "is_canceled"}, "hotel": {"column": "reservation_status"}}}))
+    errors = " | ".join(validate(run_dir)["errors"])
+    assert "excluded as leakage" in errors
+
+
+def test_outcome_column_exempt_from_status_pattern():
+    """'booking_status' matches the leakage pattern 'status'; it is exempt only in its role as the outcome."""
+    assert leakage_reason("booking_status")          # by name it is a leakage suspect ...
+    m = suggest_mapping(["booking_status", "lead_time", "reservation_status", "status_date"])
+    assert m["fields"]["is_canceled"]["column"] == "booking_status"
+    assert "booking_status" not in m["excluded_leakage"]
+    assert {"reservation_status", "status_date"} <= set(m["excluded_leakage"])
+
+
+@pytest.mark.parametrize("outcome_col", ["booking_status", "cancellation_status"])
+def test_validate_accepts_status_named_outcome(run_dir, tmp_path, outcome_col):
+    # 'cancellation_status' is not a known synonym and matches the 'status' pattern: the exemption comes
+    # from mapping it as the outcome, not from its name
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({outcome_col: ["Canceled", "Not_Canceled", "Canceled"], "lead_time": [5, 50, 200]}).to_csv(
+        csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "dropped_pii": [], "excluded_leakage": {},
+        "fields": {"is_canceled": {"column": outcome_col, "positive_values": ["Canceled"]},
+                   "lead_time": {"column": "lead_time"}}}))
+    v = validate(run_dir)
+    assert v["passed"], v["errors"]
+    assert v["row_rule_counts"]["outcome_positive_rows"] == 2
+
+
+def test_validate_rejects_status_column_as_characteristic(run_dir, tmp_path):
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"is_canceled": [0, 1], "booking_status": ["Check-Out", "Canceled"]}).to_csv(csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "dropped_pii": [],
+        "fields": {"is_canceled": {"column": "is_canceled", "positive_values": [1]},
+                   "customer_type": {"column": "booking_status"}}}))
+    assert not validate(run_dir)["passed"]
+
+
+def test_validate_rejects_outcome_listed_as_leakage(run_dir, tmp_path):
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"booking_status": ["Canceled", "Not_Canceled"]}).to_csv(csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "dropped_pii": [], "excluded_leakage": {"booking_status": "status pattern"},
+        "fields": {"is_canceled": {"column": "booking_status", "positive_values": ["Canceled"]}}}))
+    assert any("also listed in excluded_leakage" in e for e in validate(run_dir)["errors"])
+
+
+# ------------------------------------------------------------ report_check
+def _report_run(run_dir, body):
+    run_dir.mkdir(parents=True)
+    (run_dir / "overall.json").write_text(json.dumps({"overall_rate": 0.37042, "rows": 119204,
+                                                      "diff": -12.34}))
+    report = (f"# R\n\n**{contract.BUSINESS_QUESTION}**\n\n{body}\n\n## Other columns in your data\n\nNone.\n\n"
+              "## Limits\n\nMultiple comparisons apply.\n\n"
+              "## Critic review\n\nFlagged: x. Fixed: y. Still uncertain: z.\n")
+    (run_dir / "report.md").write_text(report)
+    return report_check(run_dir)
+
+
+def test_report_check_passes_traceable_numbers(run_dir):
+    r = _report_run(run_dir, "The rate is 37.0% on 119,204 rows; one segment is -12.3 pp. See H1 and agent-v1.")
+    assert r["passed"], r
+
+
+def test_report_check_catches_untraceable_number(run_dir):
+    r = _report_run(run_dir, "The rate is 41.5% on 119,204 rows.")
+    assert [u["number"] for u in r["untraceable_numbers"]] == ["41.5"]
+
+
+def test_report_check_catches_wrong_negative(run_dir):
+    r = _report_run(run_dir, "One segment is -15.0 pp.")
+    assert not r["passed"]
+
+
+def test_report_check_causal_language(run_dir):
+    r = _report_run(run_dir, "Long lead time causes cancellations.")
+    assert r["causal_phrases"]
+
+
+@pytest.mark.parametrize("sentence", ["Long lead times raise cancellation.", "Special requests lower cancellations.",
+                                      "Cancellation rises with lead time.", "Cancellation falls with commitment."])
+def test_report_check_change_verbs_are_causal(run_dir, sentence):
+    assert _report_run(run_dir, sentence)["causal_phrases"]
+
+
+def test_report_check_descriptive_wording_passes(run_dir):
+    r = _report_run(run_dir, "Long lead times are associated with higher cancellation. "
+                             "Special requests are associated with lower cancellation. "
+                             "Repeat guests have a lower cancellation rate. "
+                             "The CI lower bound is above the overall rate.")
+    assert not r["causal_phrases"]
+
+
+def test_report_check_negated_causal_is_ok(run_dir):
+    r = _report_run(run_dir, "This does not show that deposits cause cancellations.")
+    assert not r["causal_phrases"]
+
+
+def test_report_check_structure(run_dir):
+    run_dir.mkdir(parents=True)
+    (run_dir / "report.md").write_text("# R\n\n<!-- ANALYST: todo -->\n")
+    probs = " | ".join(report_check(run_dir)["structure_problems"])
+    for part in ("business question", "Critic review", "multiple comparisons", "placeholder",
+                 "Other columns in your data"):
+        assert part in probs
+
+
+def test_report_check_other_columns_must_list_every_unused_column(run_dir, tmp_path):
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"is_canceled": [0, 1], "agent": [1, 2], "room_code": ["A", "B"]}).to_csv(csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "fields": {"is_canceled": {"column": "is_canceled", "positive_values": [1]}}}))
+    (run_dir / "report.md").write_text(
+        f"**{contract.BUSINESS_QUESTION}**\n\n## Other columns in your data\n\n- `agent`: not analysed.\n\n"
+        "## Limits\n\nmultiple comparisons\n\n## Critic review\n\nFlagged Fixed Still uncertain\n")
+    probs = " | ".join(report_check(run_dir)["structure_problems"])
+    assert "room_code" in probs and "'agent'" not in probs
+
+
+# ------------------------------------------------- golden: hotels.csv vs reference
+@pytest.fixture(scope="module")
+def golden(tmp_path_factory):
+    from reference import reference
+    ref = reference()
+    run = tmp_path_factory.mktemp("golden") / "pytest_golden"
+    run.mkdir()
+    m = suggest_mapping(list(pd.read_csv(RAW, nrows=0).columns))
+    m["fields"]["is_canceled"]["positive_values"] = [1]
+    m["source_file"] = str(RAW)
+    (run / "mapping.json").write_text(json.dumps(m))
+    assert validate(run)["passed"]
+    clean(run)
+    seg = segments(run)
+    clean(run, dedup=True)
+    segments(run, dedup=True)
+    yield ref, seg, run
+    shutil.rmtree(ROOT / "data" / "derived" / run.name, ignore_errors=True)
+
+
+def test_golden_overall(golden):
+    ref, _, run = golden
+    o = json.loads((run / "overall.json").read_text())
+    r = ref[ref.metric == "overall"].iloc[0]
+    assert o["rows"] == r.n and o["cancellations"] == r.cancellations
+    assert o["overall_rate"] == pytest.approx(r.rate, abs=1e-12)
+
+
+def test_golden_fixed_values(golden):
+    """plan.md golden values: 0.370 on the raw 119,390 rows; 0.3707 on the 119,204 rows after filters."""
+    ref, _, run = golden
+    raw = ref[ref.metric == "rows_raw"].iloc[0]
+    assert raw.n == 119390 and round(raw.rate, 3) == 0.370
+    o = json.loads((run / "overall.json").read_text())
+    assert o["rows"] == 119204 and round(o["overall_rate"], 4) == 0.3707
+
+
+def test_golden_no_parking_segment(golden):
+    _, seg, _ = golden
+    assert not seg.characteristic.str.contains("parking").any()
+
+
+def test_golden_hypotheses_and_new_segments(golden):
+    _, seg, run = golden
+    o = json.loads((run / "overall.json").read_text())
+    assert set(o["hypotheses"]) == {"H1", "H2", "H3a", "H3b"}
+    assert {"meal", "previous_bookings_not_canceled_bin"} <= set(seg.characteristic)
+    # bin sizes after the filters must add up to the analysed rows
+    pb = seg[seg.characteristic == "previous_bookings_not_canceled_bin"]
+    assert set(pb.level) == {"0", "1", "2+"} and pb.n.sum() == o["rows"]
+
+
+def test_golden_dedup(golden):
+    ref, _, run = golden
+    o = json.loads((run / "overall_dedup.json").read_text())
+    r = ref[ref.metric == "overall_dedup"].iloc[0]
+    assert o["rows"] == r.n and o["cancellations"] == r.cancellations
+
+
+@pytest.mark.parametrize("metric", ["deposit_type", "lead_time_bin", "market_segment", "hotel"])
+def test_golden_segments(golden, metric):
+    ref, seg, _ = golden
+    r = ref[(ref.metric == metric) & (ref.n >= contract.CONFIG["rare_level_min_n"])]
+    s = seg[seg.characteristic == metric].set_index("level")
+    assert len(r) > 0
+    for _, row in r.iterrows():
+        assert s.loc[row.group, "n"] == row.n, (metric, row.group)
+        assert s.loc[row.group, "rate"] == pytest.approx(row.rate, abs=1e-12)
