@@ -5,9 +5,11 @@ The single source of truth for:
 - columns that must never be used (leakage, post-booking, personal data);
 - the defaults of the decision rule and the bins.
 
-Usage as a script (reads only the header and a type summary, never row values):
-    .venv/bin/python src/cancel_agent/contract.py suggest <csv> <run_dir>
-writes <run_dir>/mapping_suggested.json for the analyst to review.
+Usage as a script (reads the header, a type summary, and the distinct values of non-personal
+columns with at most 20 values; never a personal-data column, never whole rows):
+    .venv/bin/python src/cancel_agent/contract.py suggest <csv> <run_dir | auto>
+writes <run_dir>/mapping_suggested.json for the analyst to review. With "auto" the run folder is
+results/<file-stem>-<YYYYMMDD-HHMM>/ and its path is printed.
 """
 from __future__ import annotations
 
@@ -168,6 +170,9 @@ def suggest_mapping(columns: list[str]) -> dict:
             "excluded_post_booking": post, "unmapped": unmapped, "missing_fields": missing}
 
 
+MAX_DISTINCT = 20   # columns with at most this many values have them listed in mapping_suggested.json
+
+
 def _header_and_types(csv: str) -> tuple[list[str], dict]:
     import pandas as pd
     head = pd.read_csv(csv, nrows=0)
@@ -178,15 +183,45 @@ def _header_and_types(csv: str) -> tuple[list[str], dict]:
     return cols, types
 
 
+def distinct_values(csv: str, max_levels: int = MAX_DISTINCT) -> dict[str, list[str]]:
+    """Values of every non-personal column with at most max_levels distinct values (whole file).
+    Lets the analyst see which outcome value means 'cancelled' without reading rows; personal-data
+    columns are never read, and columns with many values (IDs, prices, dates) are not listed."""
+    import pandas as pd
+    cols = list(pd.read_csv(csv, nrows=0).columns)
+    safe = [c for c in cols if not is_pii(c)]
+    df = pd.read_csv(csv, usecols=safe, dtype=str, keep_default_na=False)
+    out = {}
+    for c in safe:
+        vals = df[c].unique()
+        if len(vals) <= max_levels:
+            out[c] = sorted(str(v) for v in vals)
+    return out
+
+
+def new_run_dir(csv: str) -> Path:
+    """results/<file-stem>-<YYYYMMDD-HHMM>/ under the project root (a suffix is added if it exists)."""
+    from datetime import datetime
+    root = Path(__file__).resolve().parents[2]
+    base = root / "results" / f"{Path(csv).stem}-{datetime.now():%Y%m%d-%H%M}"
+    run, i = base, 2
+    while run.exists():
+        run, i = base.with_name(f"{base.name}-{i}"), i + 1
+    return run
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 4 or sys.argv[1] != "suggest":
-        sys.exit("usage: contract.py suggest <csv> <run_dir>")
-    csv, run_dir = sys.argv[2], Path(sys.argv[3])
+        sys.exit("usage: contract.py suggest <csv> <run_dir | auto>")
+    csv = sys.argv[2]
+    run_dir = new_run_dir(csv) if sys.argv[3] == "auto" else Path(sys.argv[3])
     run_dir.mkdir(parents=True, exist_ok=True)
+    print(f"run folder: {run_dir}")
     cols, types = _header_and_types(csv)
     out = suggest_mapping(cols)
     out["source_file"] = csv
     out["column_types"] = types
+    out["distinct_values"] = distinct_values(csv)
     out["note"] = ("Suggested from column names only. The analyst must check the outcome coding "
                    "(which value means 'cancelled'), set 'currency' (ISO code such as 'EUR') only if the "
                    "file or the manager states it, and confirm every mapping before running.")

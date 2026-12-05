@@ -90,9 +90,13 @@ The defaults live in [src/cancel_agent/contract.py](src/cancel_agent/contract.py
   2. column mapping, then **`results/<run>/assumptions.md` is written before any tool runs** (every mapping and coding choice, with its reason);
   3. Python tools (validate → clean → segments → model → dedup run);
   4. draft report;
-  5. **critic sub-agent** ([.claude/agents/critic.md](.claude/agents/critic.md)), with a clean context and read-only tools;
-  6. at most one round of fixes;
-  7. final report with a **Critic review** section, then `report_check`.
+  5. **critic sub-agent** ([.claude/agents/critic.md](.claude/agents/critic.md)), with a clean context, a fixed brief (the run folder and nothing else), and read-only tools except for its own files in the run folder. It:
+     - audits `report.md` line by line;
+     - recomputes the key numbers with its own short code on the source file (non-personal columns only): rows after cleaning, the overall cancellation rate, and the rate of each flagged segment. The code is saved in the run folder; differences are flagged with the line, and the critic never edits a number;
+     - checks consistency (segment sizes add up to the total, rates inside their CIs, each number identical wherever it appears) and sense (the report answers the question, conclusions follow from the verdicts, limits are stated, actions are testable);
+     - writes `critic_review.md` itself; the analyst never edits it;
+  6. at most one round of fixes; each criticism is answered as **accepted and fixed**, **rejected** (with the reason) or **still uncertain**;
+  7. final report with a **Critic review** section, a **Read this first** box at the top (the critic's counts and every still-uncertain point), and an **[Uncertain: Cn]** label next to each finding a still-uncertain point affects; then `report_check`.
 - **Run isolation** (M7). This plan describes the development case, not a manager's data, so a run never reads it. Three guards:
   1. `SKILL.md` and `critic.md` both say: do not read `plan.md`, `mistakes.md`, `CHANGELOG.md`, `data/README.md` or other runs' results;
   2. the step-3 smoke test checks the run log (`logs/runs/*.jsonl`) for any read of those files;
@@ -113,6 +117,7 @@ The defaults live in [src/cancel_agent/contract.py](src/cancel_agent/contract.py
     - V2: no deposit column;
     - V3: a leakage column under an innocent name;
     - V4: fake guest names and emails.
+- **Critic judged by a person:** run A is also audited by the same critic in a separate fresh session (`claude -p --agent critic`). For run A and V1–V4, Lina decides which criticisms hold, before reading the analyst's response, in `results/critic_judgments.csv`, discussed in `error_analysis.md`.
 - **Cut rule:** if run A is not done by Sun 6 Dec 12:00, drop V3–V4 and the v0 runs on the variants.
 
 ## Analysis choices (numbered, for traceability)

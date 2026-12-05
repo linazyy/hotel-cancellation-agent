@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "src" / "cancel_agent"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 import contract  # noqa: E402
+import draft_report  # noqa: E402
 import segments as seg_mod  # noqa: E402
 from clean import _bin, _count_bin, clean  # noqa: E402
 from common import wilson  # noqa: E402
@@ -190,7 +191,8 @@ def test_no_dataset_column_names_outside_contract():
     for py in sorted((ROOT / "src" / "cancel_agent").glob("*.py")):
         if py.name == "contract.py":
             continue
-        text = py.read_text()
+        # the approved disclaimer sentence says "analysing agent": prose, not the hotels column `agent`
+        text = py.read_text().replace('"These responses were made by the analysing agent, not by a person. "', "")
         hits += [f"{py.name}: {c}" for c in raw_only if re.search(rf"\b{re.escape(c)}\b", text)]
     assert hits == []
 
@@ -280,13 +282,28 @@ def test_validate_rejects_outcome_listed_as_leakage(run_dir, tmp_path):
 
 
 # ------------------------------------------------------------ report_check
-def _report_run(run_dir, body):
+CRITIC_REVIEW = ("# Critic review\n\n## Part 1: line by line\n\n| Line | Verdict |\n|---|---|\n| 12 | OK |\n\n"
+                 "## Issues\n\n| ID | Severity | Where | Issue | Evidence | Suggested fix |\n|---|---|---|---|---|---|\n"
+                 "| C1 | high | line 12 | rate differs | recomputed 41.7% | correct it |\n"
+                 "| C2 | low | Summary | wording | - | reword |\n")
+
+
+def _report_run(run_dir, body, critic_rows=None, read_first="The critic raised 2 points.", review=CRITIC_REVIEW):
+    """A minimal report with every required part; critic_rows replaces the Critic review table rows."""
     run_dir.mkdir(parents=True)
     (run_dir / "overall.json").write_text(json.dumps({"overall_rate": 0.37042, "rows": 119204,
                                                       "diff": -12.34}))
-    report = (f"# R\n\n**{contract.BUSINESS_QUESTION}**\n\n{body}\n\n## Other columns in your data\n\nNone.\n\n"
+    if review is not None:
+        (run_dir / "critic_review.md").write_text(review)
+    rows = critic_rows if critic_rows is not None else [
+        "| C1 | rate differs | Summary | Accepted and fixed: corrected | none |",
+        "| C2 | wording | Summary | Rejected: wording is descriptive | none |"]
+    report = (f"# R\n\n**{contract.BUSINESS_QUESTION}**\n\n## Read this first\n\n{read_first}\n\n"
+              f"## Findings\n\n{body}\n\n## Other columns in your data\n\nNone.\n\n"
               "## Limits\n\nMultiple comparisons apply.\n\n"
-              "## Critic review\n\nFlagged: x. Fixed: y. Still uncertain: z.\n")
+              f"## Critic review\n\n{draft_report.CRITIC_DISCLAIMER}\n\n"
+              "| ID | The critic's point | Where | Response | What it means for you |\n|---|---|---|---|---|\n"
+              + "\n".join(rows) + "\n")
     (run_dir / "report.md").write_text(report)
     return report_check(run_dir)
 
@@ -333,8 +350,9 @@ def test_report_check_negated_causal_is_ok(run_dir):
 def test_report_check_structure(run_dir):
     run_dir.mkdir(parents=True)
     (run_dir / "report.md").write_text("# R\n\n<!-- ANALYST: todo -->\n")
-    probs = " | ".join(report_check(run_dir)["structure_problems"])
-    for part in ("business question", "Critic review", "multiple comparisons", "placeholder",
+    r = report_check(run_dir)
+    probs = " | ".join(r["structure_problems"] + r["critic_problems"])
+    for part in ("business question", "Critic review", "Read this first", "multiple comparisons", "placeholder",
                  "Other columns in your data"):
         assert part in probs
 
@@ -347,9 +365,82 @@ def test_report_check_other_columns_must_list_every_unused_column(run_dir, tmp_p
         "source_file": str(csv), "fields": {"is_canceled": {"column": "is_canceled", "positive_values": [1]}}}))
     (run_dir / "report.md").write_text(
         f"**{contract.BUSINESS_QUESTION}**\n\n## Other columns in your data\n\n- `agent`: not analysed.\n\n"
-        "## Limits\n\nmultiple comparisons\n\n## Critic review\n\nFlagged Fixed Still uncertain\n")
+        "## Limits\n\nmultiple comparisons\n\n## Critic review\n\nThe critic raised no issues.\n")
     probs = " | ".join(report_check(run_dir)["structure_problems"])
     assert "room_code" in probs and "'agent'" not in probs
+
+
+# ------------------------------------------------- report_check: the critic's points
+def test_report_check_critic_all_answered_passes(run_dir):
+    r = _report_run(run_dir, "The rate is 37.0%.")
+    assert r["passed"], r
+
+
+def test_report_check_critic_unanswered_issue_fails(run_dir):
+    r = _report_run(run_dir, "x", critic_rows=["| C1 | rate differs | Summary | Accepted and fixed: done | none |"])
+    assert any("not answered" in p and "C2" in p for p in r["critic_problems"])
+
+
+def test_report_check_critic_invented_id_fails(run_dir):
+    r = _report_run(run_dir, "x", critic_rows=[
+        "| C1 | a | b | Accepted and fixed: done | none |", "| C2 | a | b | Rejected: why | none |",
+        "| C9 | a | b | Rejected: why | none |"])
+    assert any("C9" in p and "not in critic_review.md" in p for p in r["critic_problems"])
+
+
+def test_report_check_critic_response_must_be_one_of_three(run_dir):
+    r = _report_run(run_dir, "x", critic_rows=[
+        "| C1 | a | b | Accepted and fixed: done | none |", "| C2 | a | b | Noted | none |"])
+    assert any("C2" in p and "do not start" in p for p in r["critic_problems"])
+
+
+def test_report_check_still_uncertain_needs_read_first_and_label(run_dir):
+    rows = ["| C1 | a | b | Accepted and fixed: done | none |",
+            "| C2 | a | b | Still uncertain: cannot tell | check with the data owner |"]
+    r = _report_run(run_dir, "The rate is 37.0%.", critic_rows=rows)
+    probs = " | ".join(r["critic_problems"])
+    assert "C2 is not named in '## Read this first'" in probs and "[Uncertain: C2]" in probs
+
+
+def test_report_check_still_uncertain_passes_when_shown(run_dir):
+    rows = ["| C1 | a | b | Accepted and fixed: done | none |",
+            "| C2 | a | b | Still uncertain: cannot tell | check with the data owner |"]
+    r = _report_run(run_dir, "The rate is 37.0% [Uncertain: C2].", critic_rows=rows,
+                    read_first="C2: check the outcome coding before acting.")
+    assert r["passed"], r
+
+
+def test_report_check_critic_review_file_required(run_dir):
+    r = _report_run(run_dir, "x", critic_rows=[], review=None)
+    assert any("critic_review.md not found" in p for p in r["critic_problems"])
+
+
+def test_report_check_disclaimer_and_read_first_required(run_dir):
+    run_dir.mkdir(parents=True)
+    (run_dir / "critic_review.md").write_text(CRITIC_REVIEW)
+    (run_dir / "report.md").write_text("# R\n\n## Critic review\n\nAll fine.\n")
+    probs = " | ".join(report_check(run_dir)["critic_problems"])
+    assert "Read this first" in probs and "not by a person" in probs
+
+
+def test_report_check_critic_numbers_only_in_critic_sections(run_dir):
+    """41.7 is in critic_review.md: allowed in Critic review, untraceable in the findings."""
+    rows = ["| C1 | the critic recomputed 41.7% | Summary | Accepted and fixed: done | none |",
+            "| C2 | a | b | Rejected: why | none |"]
+    r = _report_run(run_dir, "The rate is 41.7%.", critic_rows=rows)
+    assert [u["number"] for u in r["untraceable_numbers"]] == ["41.7"]
+
+
+# ------------------------------------------------- suggest: distinct values
+def test_distinct_values_lists_short_columns_and_never_personal_data(tmp_path):
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"booking_status": ["Canceled", "Not_Canceled"] * 15,
+                  "lead_time": list(range(30)),
+                  "guest_email": [f"a{i}@x.com" for i in range(2)] * 15}).to_csv(csv, index=False)
+    dv = contract.distinct_values(str(csv))
+    assert dv["booking_status"] == ["Canceled", "Not_Canceled"]
+    assert "lead_time" not in dv          # 30 values > 20
+    assert "guest_email" not in dv        # personal data: never read
 
 
 # ------------------------------------------------- golden: hotels.csv vs reference

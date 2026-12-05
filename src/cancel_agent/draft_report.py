@@ -19,6 +19,11 @@ from contract import BUSINESS_QUESTION, CONFIG, money_label  # noqa: E402
 
 OTHER_COLUMNS_HEADING = "## Other columns in your data"
 OTHER_COLUMNS_TEXT = "not analysed; could be added to the contract after checking it is known at booking time"
+READ_FIRST_HEADING = "## Read this first"
+CRITIC_HEADING = "## Critic review"
+CRITIC_DISCLAIMER = ("These responses were made by the analysing agent, not by a person. "
+                     "Treat still-uncertain items as open questions.")
+CRITIC_RESPONSES = ("Accepted and fixed", "Rejected", "Still uncertain")
 
 
 def pct(x) -> str:
@@ -68,6 +73,11 @@ def draft_report(run_dir) -> str:
 
     L = [f"# Cancellation report: `{mapping['source_file']}`", ""]
     L += ["## Business question", "", f"**{BUSINESS_QUESTION}**", ""]
+    L += [READ_FIRST_HEADING, "",
+          "<!-- ANALYST (after the critic): one line with how many points the critic raised and how many were "
+          "accepted and fixed, rejected, and still uncertain; then one line per still-uncertain point, starting "
+          "with its ID (e.g. C3), saying what to check before acting. If report_check still fails after two "
+          "corrections, say so here and list what failed. -->", ""]
     L += ["## Summary for the manager", "",
           "<!-- ANALYST: 5 plain-English bullets: overall rate, the top 3 high-risk segments by revenue "
           "at risk, the theory verdict, the deposit trap in one line, the first action to test. "
@@ -211,9 +221,15 @@ def draft_report(run_dir) -> str:
     L += ["## Actions to test", "",
           "<!-- ANALYST: 2-3 actions, each tied to a flagged segment and framed as a test with a control group "
           "(e.g. an A/B test), with what to measure. -->", ""]
-    L += ["## Critic review", "",
-          "<!-- ANALYST: from critic_review.md: **Flagged** (each issue the critic raised), **Fixed** (what was "
-          "changed), **Still uncertain** (what was not fixed and why). -->", ""]
+    L += [CRITIC_HEADING, "", CRITIC_DISCLAIMER, "",
+          "The critic's full line-by-line audit and its own recomputation are in `critic_review.md` and "
+          "`critic_recompute.py`, unedited.", "",
+          "<!-- ANALYST: one table row per issue in the Issues table of critic_review.md: "
+          "| ID | The critic's point | Where | Response | What it means for you |. "
+          "Response starts with exactly one of: 'Accepted and fixed' (what changed), 'Rejected' (the reason), "
+          "'Still uncertain' (why). Every still-uncertain ID also goes in 'Read this first' and as "
+          "[Uncertain: Cn] next to the finding it affects. If there are no issues, write 'The critic raised "
+          "no issues.' -->", ""]
     L += ["## Checks passed", "",
           "<!-- ANALYST: validation.json, source_check.json, report_check.json results. -->", ""]
     L += ["## Assumptions", "", "See `assumptions.md` in this folder.", ""]

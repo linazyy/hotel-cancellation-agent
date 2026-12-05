@@ -1,0 +1,57 @@
+{
+  "log": "logs/runs/smoke-v1.jsonl",
+  "run": "results/smoke-20261205-2221",
+  "tool_calls": 56,
+  "permission_denials": [],
+  "checks": {
+    "model": {
+      "passed": true,
+      "detail": "init model: claude-opus-5-5"
+    },
+    "critic_called": {
+      "passed": true,
+      "detail": "1 critic call(s)"
+    },
+    "critic_brief": {
+      "passed": true,
+      "detail": "expected 'Audit the run in results/smoke-20261205-2221/.'; got ['Audit the run in results/smoke-20261205-2221/.']"
+    },
+    "no_dev_reads": {
+      "passed": true,
+      "detail": "none"
+    },
+    "no_csv_read": {
+      "passed": true,
+      "detail": "none"
+    },
+    "raw_untouched": {
+      "passed": true,
+      "detail": "writes under data/raw: none; sha256 recorded dcfd726b2575, now dcfd726b2575"
+    },
+    "assumptions_first": {
+      "passed": true,
+      "detail": "assumptions.md written at call 5, first pipeline.py at call 6"
+    },
+    "review_by_critic": {
+      "passed": true,
+      "detail": "1 write(s); by someone other than the critic at calls []"
+    },
+    "critic_writes": {
+      "passed": true,
+      "detail": "critic tool calls: 23; other writes: none"
+    },
+    "critic_independent": {
+      "passed": true,
+      "detail": "pipeline code read by the critic: none"
+    },
+    "critic_recompute": {
+      "passed": true,
+      "detail": "code: True, usecols: True, json: True"
+    },
+    "files": {
+      "passed": true,
+      "detail": "missing: none; report_check passed: True"
+    }
+  },
+  "passed": true
+}

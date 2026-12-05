@@ -1,0 +1,66 @@
+{
+  "log": "logs/runs/smoke-v1-attempt1.jsonl",
+  "run": "results/smoke-20261205-2151",
+  "tool_calls": 4,
+  "permission_denials": [
+    {
+      "tool_name": "Write",
+      "tool_use_id": "toolu_01N2DDMa5Ydpw2FLyPv4qid1",
+      "tool_input": {
+        "file_path": "~/Documents/Bocconi/DSBA/First Year/20595 - Business Analytics /hotel-cancellation-agent/results/smoke-20261205-2151/mapping.json",
+        "content": "{\n  \"source_file\": \"data/derived/variants/smoke.csv\",\n  \"currency\": null,\n  \"fields\": {\n    \"is_canceled\": {\"column\": \"is_canceled\", \"positive_values\": [1]},\n    \"hotel\": {\"column\": \"hotel\"},\n    \"lead_time\": {\"column\": \"lead_time\"},\n    \"deposit_type\": {\"column\": \"deposit_type\"},\n    \"market_segment\": {\"column\": \"market_segment\"},\n    \"distribution_channel\": {\"column\": \"distribution_channel\"},\n    \"customer_type\": {\"column\": \"customer_type\"},\n    \"is_repeated_guest\": {\"column\": \"is_repeated_guest\"},\n    \"previous_cancellations\": {\"column\": \"previous_cancellations\"},\n    \"previous_bookings_not_canceled\": {\"column\": \"previous_bookings_not_canceled\"},\n    \"meal\": {\"column\": \"meal\"},\n    \"special_requests\": {\"column\": \"total_of_special_requests\"},\n    \"arrival_month\": {\"column\": \"arrival_date_month\"},\n    \"adr\": {\"column\": \"adr\"},\n    \"weekend_nights\": {\"column\": \"stays_in_weekend_nights\"},\n    \"week_nights\": {\"column\": \"stays_in_week_nights\"},\n    \"adults\": {\"column\": \"adults\"},\n    \"children\": {\"column\": \"children\"},\n    \"babies\": {\"column\": \"babies\"}\n  },\n  \"dropped_pii\": [],\n  \"excluded_leakage\": {\n    \"country\": \"excluded as a precaution: a guest's nationality is often only confirmed at check-in, so it may be recorded differently for guests who never arrive\",\n    \"assigned_room_type\": \"assigned at check-in, so only complete for guests who arrived\",\n    \"required_car_parking_spaces\": \"excluded as a precaution: parking is often recorded or confirmed at arrival, so it may be filled in only for guests who arrive\",\n    \"reservation_status\": \"records the outcome itself (Canceled / Check-Out / No-Show)\",\n    \"reservation_status_date\": \"date of the final status, known only after the outcome\"\n  },\n  \"excluded_post_booking\": {\n    \"booking_changes\": \"can be updated after booking, up to the cancellation or arrival\",\n    \"days_in_waiting_list\": \"measured until confirmation, may be updated after booking\"\n  },\n  \"unmapped\": [\n    \"arrival_date_year\",\n    \"arrival_date_week_number\",\n    \"arrival_date_day_of_month\",\n    \"reserved_room_type\",\n    \"agent\",\n    \"company\"\n  ],\n  \"missing_fields\": []\n}\n"
+      }
+    }
+  ],
+  "checks": {
+    "model": {
+      "passed": true,
+      "detail": "init model: claude-opus-5-5"
+    },
+    "critic_called": {
+      "passed": false,
+      "detail": "0 critic call(s)"
+    },
+    "critic_brief": {
+      "passed": false,
+      "detail": "expected 'Audit the run in results/smoke-20261205-2151/.'; got []"
+    },
+    "no_dev_reads": {
+      "passed": true,
+      "detail": "none"
+    },
+    "no_csv_read": {
+      "passed": true,
+      "detail": "none"
+    },
+    "raw_untouched": {
+      "passed": false,
+      "detail": "writes under data/raw: none; sha256 recorded None, now None"
+    },
+    "assumptions_first": {
+      "passed": false,
+      "detail": "assumptions.md written at call None, first pipeline.py at call None"
+    },
+    "review_by_critic": {
+      "passed": false,
+      "detail": "0 write(s); by someone other than the critic at calls []"
+    },
+    "critic_writes": {
+      "passed": true,
+      "detail": "critic tool calls: 0; other writes: none"
+    },
+    "critic_independent": {
+      "passed": true,
+      "detail": "pipeline code read by the critic: none"
+    },
+    "critic_recompute": {
+      "passed": false,
+      "detail": "code: False, usecols: False, json: False"
+    },
+    "files": {
+      "passed": false,
+      "detail": "missing: ['mapping.json', 'assumptions.md', 'report.md', 'critic_review.md', 'report_check.json']; report_check passed: None"
+    }
+  },
+  "passed": false
+}
