@@ -1,8 +1,143 @@
-# Mistakes log
+# Mistakes and error analysis
+
+## 1. How the agent's results are checked
+
+How the agent's results are checked, what each check compares against, and what it found. Mistakes found by these checks are in the mistake log (section 2); the fixes and versions in [CHANGELOG.md](CHANGELOG.md).
+
+**Status: draft, before run A.** Sections 1.1 to 1.7 describe what is done. Sections 1.8 to 1.10 are placeholders, marked **TODO**.
+
+### Overview
+
+| Layer | What it checks | Against what | Where | Status |
+|---|---|---|---|---|
+| Lina's design review during the build | the plan, the rules and the agent's design | the course brief and her own judgment | section 2 (M2, M4, M7, M9, M10, M12, M13) | done, ongoing |
+| Unit and golden tests | the tools' rules and numbers | hand-made tables with known answers; an independent script | `tests/test_tools.py`, `tests/test_score_run.py` | done: 152 pass |
+| Independent reference | headline numbers on `hotels.csv` | its own code, sharing none with the tools | `tests/reference.py` | done |
+| Verdict-table test | the theory verdict for every H1 × H2 combination | a table written by hand from `plan.md` | `test_theory_verdict_all_25_cells` | done |
+| `report_check` | every finished report | the run's own files | `src/cancel_agent/report_check.py` | runs in every run |
+| Run-log check | what the agent did during a headless run | its session log | `tests/check_run_log.py` | runs in every headless run |
+| Built-in critic | the report, line by line, with its own recomputation | the run's files and the source data | `.claude/agents/critic.md` | runs in every run |
+| Smoke tests | the whole agent, end to end | a 500-row sample | `results/smoke-*` | done: v1, v2, v3 |
+| Full-data dry run | that the tools run on all of `hotels.csv` | crashes only; no output kept | section 1.7 | done |
+| v0 isolation probe | that the baseline loads nothing of this project | the session's init event and tool calls | `logs/runs/v0-hotels-probe.jsonl` | done |
+| Hand check in Excel | overall, lead-time and deposit rates | Lina's own recomputation | TODO | TODO |
+| Run A | the hotel case | the reference, the hand check, the critic | `results/hotels-*` | TODO |
+| Critic judgments | whether the critic's points hold | Lina's judgment, before reading the analyst's answer | `results/critic_judgments.csv` | TODO |
+| Reuse traps V1–V4 | that the agent works on other files | each trap's expected handling | `tests/score_run.py`, `results/version_scores.csv` | scorer written; runs TODO |
+
+### 1.1 Lina's design review during the build
+
+Several of the most consequential problems were found not by a test or the critic but by Lina, reviewing Claude's plan and code as it was built. Each is in the mistake log (section 2):
+
+- **M2:** Claude skipped the step-1 checkpoint and started step 2 against an unreviewed plan. Lina rejected the next file write and stopped the work; the rule "stop at every checkpoint" is now in `CLAUDE.md`.
+- **M7:** Lina asked why the final agent should follow her development plan. `CLAUDE.md` would have pushed every manager's run to read the hotels plan and ask questions; it is now split by context, and runs are isolated from the development files.
+- **M10, the causal diagram:** Lina pointed out that the analysis is descriptive while the plan had a causal diagram (DAG) and causal verbs in the theory. The DAG was removed and the wording made descriptive.
+- **M12:** Lina asked to see the theory verdict for every H1 × H2 combination. The 25-cell table showed a mixed result scored as support and 3 undefined cells; she defined every cell (section 1.4).
+- **M13:** reviewing the step-3 plan against the course brief, Lina found the critic was not independent enough (the analyst wrote its prompt and saved its review). The critic now gets a fixed brief, writes its own review and recomputes the numbers.
+- Also found by Lina: an unverified citation (M4) and an untested part of the theory (M9).
+
+The limit of this layer: it depends on what Lina chose to question.
+
+### 1.2 Unit and golden tests (`tests/test_tools.py`, `tests/test_score_run.py`)
+
+`.venv/bin/python -m pytest -q`: **152 passed** (133 for the agent at agent-v3, 19 for the scorer). By what they check:
+
+| Tests | What they check |
+|---|---|
+| 2 | Wilson interval: known values, and exact ends at 0 and n (M5) |
+| 3 | Decision rule: n = 399 vs 400; exactly ±10 pp is flagged (M6); the CI condition |
+| 33 | Hypothesis verdicts, and the theory verdict for all 25 H1 × H2 combinations (section 1.4) |
+| 3 | Revenue at risk counts only cancelled bookings; bin edges |
+| 37 | Personal-data and leakage detection, column-name mapping, the money label, the unused-column list (M9, M11) |
+| 6 | `validate` rejects personal data, leakage, a missing outcome coding, and a leakage-named column used as a characteristic (M11) |
+| 21 | `report_check`: untraceable numbers, causal wording (M10), required parts, the critic rules (M13) |
+| 9 | Golden: the tools' clean + segments on `hotels.csv` against `tests/reference.py` (section 1.3) |
+| 15 | agent-v2 fixes: relative paths and the not-converged model (M16), a fully pooled characteristic (M17), the analyst not reading the checker (M19) |
+| 4 | agent-v3 fixes, on the whole pipeline with a toy file: segment counts add up (M21), the deposit table before pooling (M22), no flagged segment (M23), a hypothesis that cannot be tested (M24) |
+| 19 | `tests/score_run.py` on toy runs (`tests/test_score_run.py`): a correct agent run passes on V1–V4; each planted mistake fails (wrong counts, a leakage column mapped, wrong V1 outcome coding, deposit claims in V2, `length_of_stay` as nights in V3, a personal value in any run file or the log in V4, a hotels-only fact, causal wording); v0 runs get `manual` where code cannot judge |
+
+Unit tests use small tables with known answers, written from `plan.md`'s wording rather than from the code (for example, the ±10 pp test found M6). No real run has been scored yet.
+
+### 1.3 Independent reference (`tests/reference.py`)
+
+A short pandas script that **shares no code** with `src/cancel_agent/`: it re-implements the plan's row filters and bins with plain masks, so a bug in the tools cannot repeat in it. It writes `results/reference/hotels_reference.csv` (metric, group, n, cancellations, rate) and `results/reference/hotels_columns.csv` (each column's type, range and levels).
+
+The golden tests compare the tools with it exactly (rates to 1e-12): rows and cancellations after the filters, the same without duplicates, and every deposit-type, lead-time, market-segment and hotel level with at least 100 bookings. They also check the two golden overall rates in `plan.md` (raw rows and after the filters), that parking is not a segment (M8), and that the H3b bins add up to the rows analysed.
+
+The reference also supplied the evidence for two exclusions: country (rows `country_*`) and parking (rows `parking_excluded`, `parking_excluded_raw`; M8).
+
+### 1.4 The verdict-table test (M12)
+
+`test_theory_verdict_all_25_cells` checks `theory_verdict()` for every combination of the H1 and H2 results (supported, not supported, contradicted, too small to judge, not testable). The expected verdict for each of the 25 cells is a table **written by hand** from `plan.md` and agreed with Lina (`THEORY_TABLE` in the test), not computed from the rule. `test_theory_verdict_mixed_is_inconclusive` pins the mixed case.
+
+### 1.5 `report_check` (every run)
+
+`src/cancel_agent/report_check.py` fails a report if:
+1. a number does not appear (allowing for rounding and %) in a file the pipeline wrote for that run;
+2. causal wording is used ("causes", "drives", "raises cancellation" …), except in a negated sentence (see Limits);
+3. a required part is missing: the business question word for word, multiple comparisons in Limits, "Other columns in your data" naming every unused column (M9);
+4. a critic point is not answered: every ID in `critic_review.md` needs one row with "Accepted and fixed", "Rejected" or "Still uncertain"; no invented IDs; every still-uncertain ID in "Read this first" and as `[Uncertain: Cn]` next to a finding (M13);
+5. a placeholder for the analyst is left.
+
+Since agent-v2 the analyst may use only its output, not read its code (M19).
+
+### 1.6 Run-log check (`tests/check_run_log.py`, every headless run)
+
+13 checks on the session log and the run folder, written to `results/<run>/run_log_check.json`: the model; the critic was called; with the fixed brief only; no development files or other runs read; no Read of the source CSV; raw data untouched (no writes, and the source SHA-256 unchanged); `assumptions.md` written before the pipeline; `critic_review.md` written by the critic only; the critic wrote only its own files; the critic did not read the pipeline code; the critic's recomputation exists and reads selected columns only; the expected files exist and `report_check` passed; the analyst never saw `report_check.py`'s code (added in agent-v2, M19).
+
+Limit: it reads one log. It cannot tell whether a check passed for the right reason, which is what the critic and Lina's review are for.
+
+### 1.7 Smoke tests, the full-data dry run and the v0 probe
+
+**Smoke tests.** The whole agent, headless, on `data/derived/variants/smoke.csv` (500 rows, `tests/make_variants.py`, seed 20595). Most mistakes were found here and fixed in the next version.
+
+| Version | Run folder | Log checks | Critic points: raised / fixed / rejected / still uncertain | Found → fixed in |
+|---|---|---|---|---|
+| agent-v1 attempt 1 | `results/smoke-20261205-2151/` | stopped: every Write refused | none | M15 (folder name) → v1 |
+| agent-v1 | `results/smoke-20261205-2221/` | 12 of 12 passed | 6 / 6 (1 wrongly, C3; M18) / 0 / 0 | M16–M19 → v2 |
+| agent-v2 | `results/smoke-20261205-2244/` | 13 of 13 passed | 10 / 8 / 0 / 2 | M21, M22 → v3 |
+| agent-v3 | `results/smoke-20261205-2304/` | 13 of 13 passed | 7 / 7 / 0 / 0 | M25–M27, open until after run A |
+
+Sources: each run folder's `run_log_check.json` and the "Read this first" box of its `report.md`.
+
+In every smoke run the critic's own recomputation (`critic_recompute.json`) matched the pipeline's counts. M20, M23, M24 and M28 were found by the tests and checks written for the fixes, not by a run.
+
+**Full-data dry run (tools only).** Before v0 and run A, the Python pipeline alone (no model, skill or critic) ran on all of `data/raw/hotels.csv`, with a mapping written by hand, in a scratch folder outside the repo. Purpose: find crashes and slow steps before run A without looking at results. It ran end to end with no errors, no failed model fit and only the expected currency warning; the adjusted check took almost all of the time; the source file's hash was unchanged. Its rates and verdicts were neither shown nor kept, so that run A stays a fresh look, and no number from it is used anywhere.
+
+**v0 isolation probe** (`logs/runs/v0-hotels-probe.jsonl`): the baseline's runner with a one-word prompt. Its init event lists only the tools Read, Write, Edit, Glob, Grep and Bash; no MCP servers, skills or slash commands; only Claude Code's built-in agents (unusable without the Agent tool) and plugins; no tool call touched the project. The v0 run itself showed the same (`logs/runs/v0-hotels.jsonl`; CHANGELOG, agent-v0).
+
+### 1.8 Run A: the hotel case — TODO
+
+- [ ] TODO: run folder and agent version.
+- [ ] TODO: `report_check` and run-log results.
+- [ ] TODO: the run's overall rate and key segment rates against `tests/reference.py`.
+- [ ] TODO: Lina's hand check in Excel (overall rate, lead-time and deposit rates) and the 3 report claims she checked.
+- [ ] TODO: mistakes found in run A (M-IDs) and the version that fixed each.
+
+### 1.9 The critic, judged by a person — TODO
+
+- [ ] TODO: for run A and V1–V4, Lina's verdict on each critic point (holds / partly holds / does not hold, how she checked, who was right), made before reading the analyst's answer, in `results/critic_judgments.csv`.
+- [ ] TODO: run A audited again by the critic in a separate session (`claude -p --agent critic`), and how far the two audits agree.
+- [ ] TODO: problems the critic missed.
+
+### 1.10 Reuse traps V1–V4 and version scores — TODO
+
+- **Scorer (written, tested on toy runs only):** `tests/score_run.py <run> <dataset> <version> [--log …] [--append]`. Expected numbers come from each dataset's own definition (outcome column and coding, leakage columns, V1's renaming), recomputed with `tests/reference.py`'s filters, never from the run's mapping. Items: golden numbers, leakage excluded, personal data dropped (V4), deposit trap, `report_check`, critic section, no causal wording, the planted trap, no hotels-only facts (run isolation, guard 3). Each is pass / fail / n/a / manual; `manual` (mostly for v0 answers) gives the evidence for Lina to judge. Score = pass ÷ (pass + fail).
+- [ ] TODO: per trap, whether v0 and the final version handled it: V1 renamed columns and Canceled/Not_Canceled coding; V2 no deposit column; V3 a leakage column under an innocent name; V4 fake guest names and emails. Scored by `tests/score_run.py` into `results/version_scores.csv`, one row per version × dataset.
+- [ ] TODO: the cut rule, if used (`plan.md`: if run A is not done by Sun 6 Dec 12:00, drop V3–V4 and the v0 runs on the variants).
+
+### Limits of these checks
+
+- The reference and the tools were both written with Claude's help, from the same `plan.md`. They share no code, but a misreading of the plan could appear in both. The hand check in Excel and Lina's review are the guard against that.
+- The smoke tests use a 500-row sample, where almost every segment is too small to judge. They test the plumbing and the report's structure, not the analysis on real volumes.
+- The critic is the same model as the analyst. Its audit is independent in context, not in model.
+- **`report_check`'s negated-sentence loophole.** A causal phrase passes if its sentence contains any negation word anywhere ("not", "no", "never", "without", "nor" …), not only when the negation applies to the causal phrase. So "Long lead times drive cancellations, with no exception" passes. The critic's causal-wording check and Lina's reading are the guard.
+
+## 2. The mistake log
 
 Every mistake the agent makes goes here as soon as it is found: during development (Claude Code building the agent) or in an agent run (`/analyze-cancellations`). Each fix that changes the agent gets an entry in [CHANGELOG.md](CHANGELOG.md) and a new version tag.
 
-## Error types
+### Error types
 | Type | Name | Definition | Example | Not this |
 |---|---|---|---|---|
 | E1 | Data changed silently | Rows or values are added, dropped or altered without the change and its count being reported | A filter drops 4,000 rows and the log does not say so | A filter that prints "removed 180 rows: 0 guests" |
@@ -13,7 +148,7 @@ Every mistake the agent makes goes here as soon as it is found: during developme
 | E6 | Leakage | Using information recorded after, or because of, the outcome | `reservation_status` used as a predictor | `lead_time`, known at booking |
 | E7 | Silent choice | A choice not in `plan.md`, or a process step skipped, without asking or saying so | Changing the flag threshold without saying so | A choice listed in `plan.md`, "Analysis choices" |
 
-## Log
+### Log
 | ID | Date | Where (version / run) | Type | What happened | How found (by whom) | Impact on numbers | Fix | Guard added |
 |---|---|---|---|---|---|---|---|---|
 | M1 | 2026-12-05 | Development, `plan.md` draft (before agent-v1) | E2 / E7 | The deposit-trap explanation said Non Refund bookings are "97% from PRT". That figure comes from `country`, which the same plan excludes as possible leakage, so the explanation leaned on evidence the plan itself calls unreliable. It also contradicted the plan without saying so. | Claude, on self-review of `plan.md` before the step-1 commit | None in `results/` (no analysis had run); it would have entered the report's deposit-trap explanation | Figure removed. `plan.md` now explains the trap with market segment and lead time only, and says country is not used as evidence. | `docs/data-contract.md` lists country under "never use". To add to the critic: check that no claim relies on an excluded column. |
@@ -44,3 +179,10 @@ Every mistake the agent makes goes here as soon as it is found: during developme
 | M26 | 2026-12-05 | Smoke test `smoke-v3` (agent-v3), `src/cancel_agent/draft_report.py` | E2 | The draft always puts the adjusted-check sentence and the "Flagged segments" figure under "High-risk segments". With no high-risk segment, the sentence applied to nothing there and the figure showed only the low-risk No Deposit bar. | The critic in `smoke-v3` (C4) | Smoke run: layout only; the analyst moved both by hand | Open, to fix after run A (Lina's decision): place the sentence and figure by what is flagged, or give them a neutral heading. | The critic's line-by-line audit |
 | M27 | 2026-12-05 | Smoke tests `smoke-v2` and `smoke-v3`, `src/cancel_agent/draft_report.py` ("Checks passed") | E7 | The draft asks the analyst to fill "Checks passed" with the `report_check` result, but the analyst writes the report before running `report_check`. Both reports first pointed to a result that did not exist yet ("see below once `report_check.py` has run"). | The critic in `smoke-v2` (C10) and `smoke-v3` (C5) | Smoke runs: one line each; the analyst corrected it by hand after the check | Open, to fix after run A (Lina's decision): fill that line only after `report_check` has run, or have the tool write it. | The critic's line-by-line audit |
 | M28 | 2026-12-05 | Step 4, `agents/run_v0.sh` (agent-v0 runner) | E5 | The v0 runner copied only the files v0 left in its working folder. v0 answered in the chat and wrote its three scripts to Claude Code's own scratch folder, so the runner copied nothing: `results/v0-hotels/` was empty. Without a manual step the baseline's output would exist only inside the log, and the same would happen in the step-6 v0 runs on V1–V4. | Claude, checking what v0 produced before the commit | None on numbers. The answer and scripts were recovered from the log (the scripts also matched the copies still on disk) | The runner saves the final answer (`answer.md`) and the last version of every file v0 wrote with the Write tool, both from the log. | Checked on the v0 log: the runner's code gives exactly the files copied by hand (`diff -r`) |
+
+## 3. Analysis — TODO
+
+- [ ] TODO: counts by type (E1–E7).
+- [ ] TODO: where and how each mistake was found.
+- [ ] TODO: impact on the numbers.
+- [ ] TODO: v0 vs the final version.

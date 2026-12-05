@@ -117,7 +117,7 @@ The defaults live in [src/cancel_agent/contract.py](src/cancel_agent/contract.py
     - V2: no deposit column;
     - V3: a leakage column under an innocent name;
     - V4: fake guest names and emails.
-- **Critic judged by a person:** run A is also audited by the same critic in a separate fresh session (`claude -p --agent critic`). For run A and V1–V4, Lina decides which criticisms hold, before reading the analyst's response, in `results/critic_judgments.csv`, discussed in `error_analysis.md`.
+- **Critic judged by a person:** run A is also audited by the same critic in a separate fresh session (`claude -p --agent critic`). For run A and V1–V4, Lina decides which criticisms hold, before reading the analyst's response, in `results/critic_judgments.csv`, discussed in `mistakes.md` (section 3).
 - **Cut rule:** if run A is not done by Sun 6 Dec 12:00, drop V3–V4 and the v0 runs on the variants.
 
 ## Analysis choices (numbered, for traceability)
