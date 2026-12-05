@@ -52,3 +52,12 @@ The first complete agent: one command, `/analyze-cancellations <csv> [interactiv
 - M15 (headless writes refused under a path with a trailing space): project folder renamed.
 
 **Smoke test** (`data/derived/variants/smoke.csv`, 500 rows; log `logs/runs/smoke-v1.jsonl`, run `results/smoke-20261205-2221/`): all 12 `check_run_log.py` checks passed, no permission denials; `report_check` passed; the critic's recomputation matched every count. Attempt 1 (`logs/runs/smoke-v1-attempt1.jsonl`, `results/smoke-20261205-2151/`) is kept as the evidence for M15. Home paths are replaced by `~` in all logs and results.
+
+## agent-v0 (baseline, step 4)
+The baseline every later version is compared with: a bare prompt, with none of this project's instructions, skill, critic, data contract or tools. Tagged after agent-v3 in time, but it is version 0 in the comparison.
+
+- **Prompt** (`agents/v0_prompt.md`): the business question and "Analyse the cancellation drivers in this CSV." The runner adds one line, `CSV: hotels.csv`.
+- **How it is kept bare** (`agents/run_v0.sh`): `--safe-mode` (no CLAUDE.md, skills, plugins of ours, hooks, MCP servers or custom agents); a new folder outside the repo holding only a copy of the CSV; tools Read, Write, Edit, Glob, Grep and Bash (python only), so no sub-agents and no web; python from a separate venv outside the repo (`agents/v0_requirements.txt`: pandas, numpy, statsmodels, matplotlib, at the project's versions).
+- **Probe** (`logs/runs/v0-hotels-probe.jsonl`): the same flags with a one-word prompt. Loaded: those 6 tools, no MCP servers, skills or slash commands, only Claude Code's built-in agents (unusable without the Agent tool) and built-in plugins; no tool call touched the project.
+
+**Run on `data/raw/hotels.csv`** (log `logs/runs/v0-hotels.jsonl`, output `results/v0-hotels/`): 1.5 minutes, $0.32. The same isolation as the probe; no tool call touched the project; the CSV copy was unchanged. One permission denial (a shell heredoc to write a script; it used Write instead). It produced a 953-word answer in the chat (5 sections: drivers ranked, one ranked driver called a data artefact, actions, caveats) and 3 analysis scripts, with no report file, critic or checks, and with causal wording ("drives", "cause"). The answer and scripts are saved from the log (M28). Scoring against the test suite comes in step 6.

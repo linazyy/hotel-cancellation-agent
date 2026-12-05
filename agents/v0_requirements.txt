@@ -1,0 +1,9 @@
+# agent-v0's Python environment, built OUTSIDE the repo (agents/run_v0.sh uses $V0_VENV, default ~/.venvs/hotel-v0):
+#   /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 -m venv ~/.venvs/hotel-v0
+#   ~/.venvs/hotel-v0/bin/pip install -r agents/v0_requirements.txt
+# Same versions as the project's .venv; nothing of this project is installed.
+pandas==3.1.2
+numpy==2.5.5
+statsmodels==0.15.0
+matplotlib==3.11.2
+wrapt==2.5.2  # stable release, as in the project (commit ae3ff10); pip otherwise picks a dev release
