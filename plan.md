@@ -135,3 +135,4 @@ The defaults live in [src/cancel_agent/contract.py](src/cancel_agent/contract.py
 12. `meal` is an exploratory segment. "Undefined" and "SC" stay separate levels (the paper says both mean no meal package), because the tools never recode values that belong to one dataset.
 13. `reserved_room_type`, `agent`, `company` and the arrival year, week and day are not analysed, for the reasons in method item 1.
 14. Money is labelled with the `currency` in `mapping.json`, or "in the file's currency (assumed EUR)" when it is not given.
+15. A characteristic left with one level, because every level was pooled into "Other" (choice 8) or the file has only one, is **not analysable**. It is not a segment, it is not counted among the segments tested, and it is listed with its reason under "Data used" (M17).

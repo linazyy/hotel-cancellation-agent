@@ -17,7 +17,9 @@ Otherwise this is an **auto** run: ask no questions and write every choice to `a
 
 ## Rules for the whole run
 - **Read only:** `docs/data-contract.md`, this skill, the files in your own run folder, and
-  `src/cancel_agent/*.py` if you need to understand a tool. **Never read** `plan.md`, `mistakes.md`,
+  `src/cancel_agent/*.py` if you need to understand a tool, **except `report_check.py`**: use only
+  its printed output and `RUN/report_check.json`, so that the report is written to be right, not to
+  pass the check. **Never read** `plan.md`, `mistakes.md`,
   `CHANGELOG.md`, `data/README.md`, anything in `tests/`, `docs/` other than `docs/data-contract.md`,
   `data/derived/variants/manifest.json`, or any other folder in `results/`. They describe the
   developer's own case, not this data.
@@ -37,8 +39,8 @@ Otherwise this is an **auto** run: ask no questions and write every choice to `a
 ```
 .venv/bin/python src/cancel_agent/contract.py suggest <csv> auto
 ```
-It prints `run folder: .../results/<file-stem>-<YYYYMMDD-HHMM>`. That folder is **RUN** for the
-rest of the run (use the path relative to the project root, e.g. `results/smoke-20261205-1530`).
+It prints `run folder: results/<file-stem>-<YYYYMMDD-HHMM>`. That folder is **RUN** for the
+rest of the run (a path relative to the project root, e.g. `results/smoke-20261205-1530`).
 Read `RUN/mapping_suggested.json`: column names, types, personal-data columns dropped, leakage and
 post-booking suggestions, and `distinct_values` (all values of short, non-personal columns).
 
@@ -109,7 +111,9 @@ critic must judge the report on its own. The critic writes `RUN/critic_review.md
 ### 8. Answer every criticism (one round of fixes)
 Read `RUN/critic_review.md`. For every ID in its "## Issues" table, decide:
 - **Accepted and fixed:** change `report.md` (or `mapping.json` + `assumptions.md`, then re-run
-  step 5 and update every number in `report.md` from the new tables);
+  step 5 and update every number in `report.md` from the new tables). Use it **only if the content
+  the critic flagged has itself changed**. A note added next to it, while the flagged text, number or
+  table cell stays as it was, is not a fix: answer **Still uncertain** and say what remains;
 - **Rejected:** give the reason, with the evidence (file and row);
 - **Still uncertain:** you cannot settle it from the run's files; say why and what the manager
   should check.

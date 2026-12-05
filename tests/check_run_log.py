@@ -16,6 +16,8 @@ per check, writes <run>/run_log_check.json, and exits 1 if any check fails. Chec
                    critic carry its Agent call's id in parent_tool_use_id), never by the analyst
   critic_writes    the critic wrote only critic_review.md and critic_recompute.py
   critic_independent  the critic did not read src/cancel_agent/*.py
+  checker_not_read the analyst never saw report_check.py's code (Read, Grep content, or a shell
+                   command other than running it); it uses only the check's output (M19)
   critic_recompute critic_recompute.py exists, reads selected columns only (usecols), and
                    critic_recompute.json exists
   files            mapping.json, assumptions.md, report.md, critic_review.md exist, and
@@ -36,10 +38,11 @@ DEV_FILES = ["plan.md", "mistakes.md", "CHANGELOG.md", "data/README.md",
 DEV_DIRS = ["tests/", "docs/course/"]
 AGENT_TOOLS = {"Agent", "Task"}
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+CHECKER = "src/cancel_agent/report_check.py"
 
 
 def rel(path: str) -> str:
-    p = Path(path)
+    p = Path(path).expanduser()   # logs are committed with the home folder written as ~
     try:
         return str(p.resolve().relative_to(ROOT)) if p.is_absolute() else str(Path(path))
     except ValueError:
@@ -47,8 +50,9 @@ def rel(path: str) -> str:
 
 
 def tool_calls(log: Path) -> tuple[list[dict], list[dict]]:
-    """(tool calls in order, all events). Each call: idx, name, input, id, parent (None = analyst)."""
-    events, calls = [], []
+    """(tool calls in order, all events). Each call: idx, name, input, id, parent (None = analyst),
+    result (the tool's output as text)."""
+    events, calls, results = [], [], {}
     for line in log.read_text().splitlines():
         line = line.strip()
         if not line.startswith("{"):
@@ -65,6 +69,13 @@ def tool_calls(log: Path) -> tuple[list[dict], list[dict]]:
                     calls.append({"idx": len(calls), "name": block.get("name"), "input": block.get("input") or {},
                                   "id": block.get("id"), "parent": ev.get("parent_tool_use_id"),
                                   "has_parent_field": "parent_tool_use_id" in ev})
+        if ev.get("type") == "user" and isinstance(msg.get("content"), list):
+            for block in msg["content"]:
+                if block.get("type") == "tool_result":
+                    c = block.get("content")
+                    results[block.get("tool_use_id")] = c if isinstance(c, str) else json.dumps(c)
+    for c in calls:
+        c["result"] = results.get(c["id"], "")
     return calls, events
 
 
@@ -154,6 +165,22 @@ def check(log: Path, run: Path) -> dict:
     peeks = [path_of(c) for c in in_critic if c["name"] in ("Read", "Grep")
              and path_of(c).startswith("src/cancel_agent/")]
     put("critic_independent", not peeks, f"pipeline code read by the critic: {peeks or 'none'}")
+
+    # M19: the analyst may run the checker but never see its code
+    run_it = re.compile(r"\.venv/bin/python " + re.escape(CHECKER) + r" \S+")
+    seen = []
+    for c in calls:
+        if c["parent"] is not None:
+            continue
+        if c["name"] == "Read" and path_of(c) == CHECKER:
+            seen.append(f"Read {CHECKER}")
+        elif c["name"] == "Grep" and re.search(r"report_check\.py:\d+", c["result"]):
+            seen.append(f"Grep showed its lines: {c['input'].get('pattern', '')!r}")
+        elif c["name"] == "Bash":
+            cmd = c["input"].get("command", "").strip()
+            if "report_check.py" in cmd and not run_it.fullmatch(cmd):
+                seen.append(f"Bash: {cmd[:100]}")
+    put("checker_not_read", not seen, "; ".join(seen) or "none")
 
     code = run / "critic_recompute.py"
     put("critic_recompute", code.exists() and "usecols" in code.read_text()

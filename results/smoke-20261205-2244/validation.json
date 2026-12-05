@@ -1,0 +1,28 @@
+{
+  "source_file": "data/derived/variants/smoke.csv",
+  "source_sha256": "dcfd726b2575c873096ea783126de56e3702156c36e5901cd01575d9e728e394",
+  "errors": [],
+  "warnings": [
+    "no 'currency' in mapping.json: money is labelled 'in the file's currency (assumed EUR)'"
+  ],
+  "row_rule_counts": {
+    "outcome_values": [
+      "0",
+      "1"
+    ],
+    "outcome_positive_rows": 186,
+    "outcome_missing": 0,
+    "lead_time_negative": 0,
+    "adr_negative": 0,
+    "adr_missing": 0,
+    "party_missing": 0,
+    "party_zero": 1,
+    "weekend_nights_negative": 0,
+    "week_nights_negative": 0,
+    "previous_cancellations_negative": 0,
+    "previous_bookings_not_canceled_negative": 0,
+    "special_requests_negative": 0,
+    "rows": 500
+  },
+  "passed": true
+}

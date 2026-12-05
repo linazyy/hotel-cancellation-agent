@@ -14,7 +14,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-from common import load_mapping, run_paths, unused_columns  # noqa: E402
+from common import load_mapping, rel_path, run_paths, unused_columns  # noqa: E402
 from contract import BUSINESS_QUESTION, CONFIG, money_label  # noqa: E402
 
 OTHER_COLUMNS_HEADING = "## Other columns in your data"
@@ -48,6 +48,16 @@ def table(rows: list[list[str]], header: list[str]) -> str:
     return "\n".join(out)
 
 
+def adjusted_cell(r) -> str:
+    """The 'Adjusted check' table cell for one segment (r: its row of adjusted.csv, or None)."""
+    if r is None or r.get("status") != "ok":
+        return "not estimated" if r is None else "model failed"
+    if str(r["holds_when_adjusted"]).startswith("not estimable"):
+        return str(r["holds_when_adjusted"])          # no estimate shown: it must not be used (M16)
+    return (f"{pp(r['ame_pp'])} [{r['ame_ci_low_pp']:+.1f}, {r['ame_ci_high_pp']:+.1f}]; "
+            f"holds: {r['holds_when_adjusted']}")
+
+
 def draft_report(run_dir) -> str:
     run = run_paths(run_dir)["run"]
     mapping = load_mapping(run)
@@ -65,11 +75,7 @@ def draft_report(run_dir) -> str:
     rev_head = f"Revenue at risk ({cur})" if mapping.get("currency") else f"Revenue at risk, {cur}"
 
     def adj_text(label: str) -> str:
-        r = adj_by.get(label)
-        if r is None or r.get("status") != "ok":
-            return "not estimated" if r is None else "model failed"
-        return (f"{pp(r['ame_pp'])} [{r['ame_ci_low_pp']:+.1f}, {r['ame_ci_high_pp']:+.1f}]; "
-                f"holds: {r['holds_when_adjusted']}")
+        return adjusted_cell(adj_by.get(label))
 
     L = [f"# Cancellation report: `{mapping['source_file']}`", ""]
     L += ["## Business question", "", f"**{BUSINESS_QUESTION}**", ""]
@@ -89,6 +95,10 @@ def draft_report(run_dir) -> str:
           f"Rows analysed: **{num(o['rows'])}** after the filters below. "
           f"Characteristics found: {', '.join(k for k in f if k != 'is_canceled')}. "
           f"Missing from this file: {', '.join(mapping.get('missing_fields', [])) or 'none'}.", ""]
+    na = o.get("characteristics_not_analysable", {})
+    if na:   # M17: found in the file but nothing to compare, so not segments and not counted as tested
+        L += ["**Not analysable in this file** (not counted among the segments tested):", ""]
+        L += [f"- `{c}`: {why}." for c, why in na.items()] + [""]
     L += [table([[k, f"`{v['column']}`" + (f" (cancelled = {v['positive_values']})"
                                            if k == "is_canceled" else "")] for k, v in f.items()],
                 ["Standard field", "Your column"]), ""]
@@ -226,7 +236,8 @@ def draft_report(run_dir) -> str:
           "`critic_recompute.py`, unedited.", "",
           "<!-- ANALYST: one table row per issue in the Issues table of critic_review.md: "
           "| ID | The critic's point | Where | Response | What it means for you |. "
-          "Response starts with exactly one of: 'Accepted and fixed' (what changed), 'Rejected' (the reason), "
+          "Response starts with exactly one of: 'Accepted and fixed' (what changed; only if the flagged content "
+          "itself changed, since a note next to unchanged content is 'Still uncertain'), 'Rejected' (the reason), "
           "'Still uncertain' (why). Every still-uncertain ID also goes in 'Read this first' and as "
           "[Uncertain: Cn] next to the finding it affects. If there are no issues, write 'The critic raised "
           "no issues.' -->", ""]
@@ -235,7 +246,7 @@ def draft_report(run_dir) -> str:
     L += ["## Assumptions", "", "See `assumptions.md` in this folder.", ""]
     text = "\n".join(L)
     (run / "report_draft.md").write_text(text)
-    print(f"wrote {run / 'report_draft.md'}")
+    print(f"wrote {rel_path(run / 'report_draft.md')}")
     return text
 
 

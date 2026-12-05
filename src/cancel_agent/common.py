@@ -27,8 +27,22 @@ def load_mapping(run: Path) -> dict:
 
 
 def source_path(mapping: dict) -> Path:
-    p = Path(mapping["source_file"])
+    p = Path(mapping["source_file"]).expanduser()
     return p if p.is_absolute() else ROOT / p
+
+
+def rel_path(p: str | Path) -> str:
+    """A path as stored in results files and printed to the log: relative to the project root, or with
+    the home folder written as ~ when it is outside the project. Never the full home path (M16)."""
+    p = Path(p).expanduser()
+    p = p.resolve() if p.is_absolute() else (ROOT / p).resolve()
+    try:
+        return str(p.relative_to(ROOT.resolve()))
+    except ValueError:
+        try:
+            return str(Path("~") / p.relative_to(Path.home().resolve()))
+        except ValueError:
+            return str(p)
 
 
 def unused_columns(mapping: dict) -> list[str]:

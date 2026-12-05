@@ -511,3 +511,105 @@ def test_golden_segments(golden, metric):
     for _, row in r.iterrows():
         assert s.loc[row.group, "n"] == row.n, (metric, row.group)
         assert s.loc[row.group, "rate"] == pytest.approx(row.rate, abs=1e-12)
+
+
+# ------------------------------------------- agent-v2: M16 to M19 (found in the smoke test)
+def test_rel_path_never_shows_the_home_folder(tmp_path):
+    """M16: paths in results files and the log are relative to the project, or start with ~."""
+    from common import rel_path
+    assert rel_path(ROOT / "data" / "derived" / "variants" / "smoke.csv") == "data/derived/variants/smoke.csv"
+    assert rel_path("data/raw/hotels.csv") == "data/raw/hotels.csv"
+    assert rel_path(Path.home() / "Downloads" / "export.csv") == "~/Downloads/export.csv"
+    assert str(Path.home()) not in rel_path(ROOT / "results")
+
+
+def test_source_path_reads_a_home_relative_path():
+    from common import source_path
+    assert source_path({"source_file": "~/x.csv"}) == Path.home() / "x.csv"
+    assert source_path({"source_file": "data/raw/hotels.csv"}) == RAW
+
+
+@pytest.mark.parametrize("r, expected", [
+    ({"converged": False, "ame_pp": -67.1, "ame_ci_low_pp": float("nan"), "ame_ci_high_pp": float("nan")},
+     "not estimable (model did not converge)"),
+    ({"converged": False, "ame_pp": -5.0, "ame_ci_low_pp": -8.0, "ame_ci_high_pp": -2.0},
+     "not estimable (model did not converge)"),         # a CI from a model that did not converge is not used
+    ({"converged": True, "ame_pp": -5.0, "ame_ci_low_pp": float("nan"), "ame_ci_high_pp": float("nan")},
+     "not estimable (no confidence interval)"),
+    ({"converged": True, "ame_pp": -5.0, "ame_ci_low_pp": -8.0, "ame_ci_high_pp": -2.0}, "yes"),
+    ({"converged": True, "ame_pp": -1.0, "ame_ci_low_pp": -3.0, "ame_ci_high_pp": 1.0}, "no (CI includes 0)"),
+    ({"converged": True, "ame_pp": 4.0, "ame_ci_low_pp": 2.0, "ame_ci_high_pp": 6.0}, "reverses"),
+])
+def test_holds_when_adjusted(r, expected):
+    """M16: the smoke run printed '-67.1 pp [+nan, +nan]; holds: no (CI includes 0)' for a model that
+    did not converge. The raw difference here is negative (a low-risk segment)."""
+    from model import holds_when_adjusted
+    assert holds_when_adjusted(r, raw_diff=-10.0) == expected
+
+
+def test_adjusted_cell_shows_no_estimate_when_not_estimable():
+    r = {"status": "ok", "ame_pp": -67.1, "ame_ci_low_pp": float("nan"), "ame_ci_high_pp": float("nan"),
+         "holds_when_adjusted": "not estimable (model did not converge)"}
+    assert draft_report.adjusted_cell(r) == "not estimable (model did not converge)"
+    ok = {**r, "ame_ci_low_pp": -8.0, "ame_ci_high_pp": -2.0, "holds_when_adjusted": "yes"}
+    assert draft_report.adjusted_cell(ok) == "-67.1 pp [-8.0, -2.0]; holds: yes"
+
+
+def test_fully_pooled_characteristic_is_not_analysable(run_dir, tmp_path):
+    """M17: every month < 100 bookings -> one 'Other' level that is the whole file. It is not a segment,
+    and not counted as tested."""
+    n = 240
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"is_canceled": [i % 3 == 0 for i in range(n)],
+                  "hotel": ["A", "B"] * (n // 2),
+                  "arrival_date_month": [contract_months[i % 12] for i in range(n)],
+                  "lead_time": list(range(n))}).astype({"is_canceled": int}).to_csv(csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "dropped_pii": [],
+        "fields": {"is_canceled": {"column": "is_canceled", "positive_values": [1]},
+                   "hotel": {"column": "hotel"}, "arrival_month": {"column": "arrival_date_month"},
+                   "lead_time": {"column": "lead_time"}}}))
+    assert validate(run_dir)["passed"]
+    clean(run_dir)
+    seg = segments(run_dir)
+    o = json.loads((run_dir / "overall.json").read_text())
+    assert "arrival_month" not in set(seg.characteristic)
+    assert "pooled" in o["characteristics_not_analysable"]["arrival_month"]
+    assert o["segments_tested"] == len(seg) == seg[seg.characteristic != "arrival_month"].shape[0]
+    assert set(seg.characteristic) == {"hotel", "lead_time_bin"}
+
+
+contract_months = ["January", "February", "March", "April", "May", "June", "July", "August",
+                   "September", "October", "November", "December"]
+
+
+def _fake_log(tmp_path, calls):
+    """A stream-json log with an init event and one analyst tool call per (name, input) pair."""
+    events = [{"type": "system", "subtype": "init", "model": "claude-opus-5-5"}]
+    for i, (name, inp, result) in enumerate(calls):
+        events.append({"type": "assistant", "parent_tool_use_id": None,
+                       "message": {"content": [{"type": "tool_use", "id": f"t{i}", "name": name, "input": inp}]}})
+        events.append({"type": "user", "parent_tool_use_id": None,
+                       "message": {"content": [{"type": "tool_result", "tool_use_id": f"t{i}", "content": result}]}})
+    log = tmp_path / "log.jsonl"
+    log.write_text("\n".join(json.dumps(e) for e in events))
+    return log
+
+
+@pytest.mark.parametrize("call, ok", [
+    (("Bash", {"command": ".venv/bin/python src/cancel_agent/report_check.py results/x"}, "PASSED"), True),
+    (("Read", {"file_path": str(ROOT / "src/cancel_agent/report_check.py")}, "1\t\"\"\"Check ..."), False),
+    (("Grep", {"pattern": "CAUSAL", "path": "src/cancel_agent", "output_mode": "content"},
+      "src/cancel_agent/report_check.py:41:CAUSAL = [...]"), False),
+    (("Grep", {"pattern": "rare", "path": "src/cancel_agent"}, "src/cancel_agent/clean.py:126: rare"), True),
+    (("Bash", {"command": ".venv/bin/python -c \"print(open('src/cancel_agent/report_check.py').read())\""},
+      "..."), False),
+])
+def test_check_run_log_checker_not_read(tmp_path, call, ok):
+    """M19: the analyst may run report_check.py but must not see its code."""
+    from check_run_log import check
+    run = tmp_path / "run"
+    run.mkdir()
+    out = check(_fake_log(tmp_path, [call]), run)
+    assert out["checks"]["checker_not_read"]["passed"] is ok, out["checks"]["checker_not_read"]

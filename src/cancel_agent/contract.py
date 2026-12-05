@@ -216,10 +216,11 @@ if __name__ == "__main__":
     csv = sys.argv[2]
     run_dir = new_run_dir(csv) if sys.argv[3] == "auto" else Path(sys.argv[3])
     run_dir.mkdir(parents=True, exist_ok=True)
-    print(f"run folder: {run_dir}")
+    from common import rel_path  # paths in files and the log are relative to the project (M16)
+    print(f"run folder: {rel_path(run_dir)}")
     cols, types = _header_and_types(csv)
     out = suggest_mapping(cols)
-    out["source_file"] = csv
+    out["source_file"] = rel_path(csv)
     out["column_types"] = types
     out["distinct_values"] = distinct_values(csv)
     out["note"] = ("Suggested from column names only. The analyst must check the outcome coding "
@@ -230,4 +231,4 @@ if __name__ == "__main__":
     print(f"excluded as leakage: {list(out['excluded_leakage'])}")
     print(f"excluded as post-booking: {list(out['excluded_post_booking'])}")
     print(f"missing fields: {out['missing_fields']}")
-    print(f"wrote {run_dir / 'mapping_suggested.json'}")
+    print(f"wrote {rel_path(run_dir / 'mapping_suggested.json')}")

@@ -2,6 +2,20 @@
 
 Each version of the agent gets an entry and a git tag. Mistakes are described in [mistakes.md](mistakes.md).
 
+## agent-v2 (fixes from the agent-v1 smoke test)
+Each change fixes a mistake found in the `smoke-v1` run (M16 to M19) or while building this version (M20).
+
+- **M16, adjusted check that did not converge:** reported as "not estimable (model did not converge)" (or "not estimable (no confidence interval)"), with no estimate in the report cell, instead of "-67.1 pp [+nan, +nan]; holds: no (CI includes 0)". `model.holds_when_adjusted()`, `draft_report.adjusted_cell()`.
+- **M16, paths:** results files and printed output give paths relative to the project (or starting with `~` outside it), never the full home path. `common.rel_path()`, used by `validate`, `clean`, `pipeline`, `contract suggest`, `model` and `draft_report`.
+- **M17, characteristic pooled into one level:** "not analysable", left out of `segments.csv` and of the number of segments tested, and listed with its reason in `overall.json` and under "Data used".
+- **M18, critic answers:** "Accepted and fixed" only if the flagged content itself changed; a note next to unchanged content is "Still uncertain" (`SKILL.md` step 8 and the draft's instruction).
+- **M19, the checker's code:** the analyst may not read `report_check.py`, only its output. `SKILL.md`; `run_headless.sh` blocks the Read; new `check_run_log.py` check `checker_not_read` (now 13 checks).
+- **M20, re-checking a redacted log:** `check_run_log.py` expands `~` in paths, so the committed logs (home folder written as `~`) can be checked again.
+
+Tests: 129 passed (114 in agent-v1, plus 15 for M16, M17 and M19).
+
+**Smoke test** (`data/derived/variants/smoke.csv`; log `logs/runs/smoke-v2.jsonl`, run `results/smoke-20261205-2244/`): all 13 `check_run_log.py` checks passed, no permission denials, `report_check` passed. Each fix shows in the run: the adjusted-check cell reads "not estimable (model did not converge)" (M16); no results file contains the home path (M16; only the log needed redaction); `arrival_month` is listed as not analysable and 43 segments are counted (M17); the analyst answered C1 "Still uncertain" because the flagged rate itself was unchanged (M18); the analyst did not read `report_check.py` (M19). The critic raised 10 points: 8 accepted and fixed, 0 rejected, 2 still uncertain.
+
 ## agent-v1 (step 3)
 The first complete agent: one command, `/analyze-cancellations <csv> [interactive]`.
 

@@ -1,0 +1,2 @@
+segment,kind,n_in_segment,raw_diff_vs_rest_pp,ame_pp,ame_ci_low_pp,ame_ci_high_pp,ame_se_pp,p_value,converged,n_controls,holds_when_adjusted,status
+deposit_type = No Deposit,low-risk,430,-72.79069767441861,-67.14322285053487,,,,,False,13,not estimable (model did not converge),ok

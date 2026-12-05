@@ -20,10 +20,11 @@ PROMPT="/analyze-cancellations $CSV"
 LOG="logs/runs/$LABEL.jsonl"
 mkdir -p logs/runs
 
-# Development files a run must never read (run isolation, guard 1 at the harness level).
+# Development files a run must never read (run isolation, guard 1 at the harness level),
+# and the report checker's code: the analyst uses only its output (M19).
 DENY_READ="Read(plan.md),Read(mistakes.md),Read(CHANGELOG.md),Read(data/README.md),\
 Read(data/derived/variants/manifest.json),Read(tests/**),Read(docs/course/**),\
-Read(results/reference/**)"
+Read(results/reference/**),Read(src/cancel_agent/report_check.py)"
 
 {
   echo "prompt: $PROMPT"

@@ -14,7 +14,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-from common import load_mapping, run_paths, sha256, source_path, write_json  # noqa: E402
+from common import load_mapping, rel_path, run_paths, sha256, source_path, write_json  # noqa: E402
 from contract import FIELDS, LEAKAGE, POST_BOOKING, is_pii, leakage_reason  # noqa: E402
 
 
@@ -94,7 +94,7 @@ def validate(run_dir) -> dict:
                 rules[f"{c}_negative"] = int((num(c) < 0).sum())
         rules["rows"] = int(len(df))
 
-    result = {"source_file": str(src), "source_sha256": sha256(src), "errors": errors,
+    result = {"source_file": rel_path(src), "source_sha256": sha256(src), "errors": errors,
               "warnings": warnings, "row_rule_counts": rules, "passed": not errors}
     write_json(paths["run"] / "validation.json", result)
     for e in errors:

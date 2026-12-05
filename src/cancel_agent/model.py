@@ -18,8 +18,11 @@ import pandas as pd
 import statsmodels.formula.api as smf
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-from common import run_paths  # noqa: E402
+from common import rel_path, run_paths  # noqa: E402
 from contract import SEGMENT_FEATURES  # noqa: E402
+
+NOT_CONVERGED = "not estimable (model did not converge)"
+NO_CI = "not estimable (no confidence interval)"
 
 
 def adjusted_ame(df: pd.DataFrame, indicator: pd.Series, own_feature: str) -> dict:
@@ -37,6 +40,18 @@ def adjusted_ame(df: pd.DataFrame, indicator: pd.Series, own_feature: str) -> di
     return {"ame_pp": ame * 100, "ame_ci_low_pp": lo * 100, "ame_ci_high_pp": hi * 100,
             "ame_se_pp": se * 100, "p_value": row["Pr(>|z|)"], "converged": bool(res.mle_retvals["converged"]),
             "n_controls": len(controls)}
+
+
+def holds_when_adjusted(r: dict, raw_diff: float) -> str:
+    """Does the raw link hold in the adjusted model? A model that did not converge, or has no CI, gives
+    no answer: say so, instead of "CI includes 0" next to a CI that does not exist (M16)."""
+    if not r["converged"]:
+        return NOT_CONVERGED
+    if pd.isna(r["ame_ci_low_pp"]) or pd.isna(r["ame_ci_high_pp"]):
+        return NO_CI
+    same_sign = (r["ame_pp"] > 0) == (raw_diff > 0)
+    excl0 = r["ame_ci_low_pp"] > 0 or r["ame_ci_high_pp"] < 0
+    return "yes" if same_sign and excl0 else ("reverses" if excl0 else "no (CI includes 0)")
 
 
 def model(run_dir) -> pd.DataFrame:
@@ -60,10 +75,7 @@ def model(run_dir) -> pd.DataFrame:
                 "raw_diff_vs_rest_pp": raw_diff}
         try:
             r = adjusted_ame(df, ind, own)
-            same_sign = (r["ame_pp"] > 0) == (raw_diff > 0)
-            excl0 = r["ame_ci_low_pp"] > 0 or r["ame_ci_high_pp"] < 0
-            r["holds_when_adjusted"] = "yes" if same_sign and excl0 else (
-                "reverses" if excl0 else "no (CI includes 0)")
+            r["holds_when_adjusted"] = holds_when_adjusted(r, raw_diff)
             rows.append({**base, **r, "status": "ok"})
         except Exception as e:  # report, never hide
             rows.append({**base, "status": f"failed: {type(e).__name__}: {e}"[:200]})
@@ -71,7 +83,7 @@ def model(run_dir) -> pd.DataFrame:
               f"adjusted {rows[-1].get('ame_pp', float('nan')):+.1f} pp ({rows[-1]['status']})")
     out = pd.DataFrame(rows)
     out.to_csv(paths["run"] / "adjusted.csv", index=False)
-    print(f"wrote {paths['run'] / 'adjusted.csv'} ({len(out)} adjusted checks; overall rate {overall:.3f})")
+    print(f"wrote {rel_path(paths['run'] / 'adjusted.csv')} ({len(out)} adjusted checks; overall rate {overall:.3f})")
     return out
 
 

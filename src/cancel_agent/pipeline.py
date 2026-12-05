@@ -14,7 +14,7 @@ import pandas as pd
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
 from clean import clean  # noqa: E402
-from common import load_mapping, run_paths, sha256, source_path, write_json  # noqa: E402
+from common import load_mapping, rel_path, run_paths, sha256, source_path, write_json  # noqa: E402
 from contract import CONFIG  # noqa: E402
 from draft_report import draft_report  # noqa: E402
 from model import model  # noqa: E402
@@ -51,11 +51,11 @@ def pipeline(run_dir) -> None:
     print("== 7/7 source file unchanged?")
     src = source_path(load_mapping(run))
     same = sha256(src) == v["source_sha256"]
-    write_json(run / "source_check.json", {"source_file": str(src), "sha256_before": v["source_sha256"],
+    write_json(run / "source_check.json", {"source_file": rel_path(src), "sha256_before": v["source_sha256"],
                                             "unchanged": same})
     if not same:
-        sys.exit(f"STOP: {src} changed during the run")
-    print(f"source file unchanged (sha256 {v['source_sha256'][:12]}...). Pipeline done: {run}")
+        sys.exit(f"STOP: {rel_path(src)} changed during the run")
+    print(f"source file unchanged (sha256 {v['source_sha256'][:12]}...). Pipeline done: {rel_path(run)}")
 
 
 if __name__ == "__main__":

@@ -100,9 +100,18 @@ def segments(run_dir, dedup: bool = False) -> pd.DataFrame:
     overall = k / n
     lo, hi = wilson(k, n, CONFIG["ci_level"])
 
-    rows = []
+    rows, not_analysable = [], {}
     for feat in SEGMENT_FEATURES:
         if feat not in df:
+            continue
+        levels = df[feat].astype(str).unique()
+        if len(levels) < 2:
+            # one level = the whole file: nothing to compare, so it is not a segment and not counted (M17)
+            not_analysable[feat] = (
+                f"every level had fewer than {CONFIG['rare_level_min_n']} bookings, so all were pooled into "
+                f"one level ('Other') that is the whole file" if levels[0] == "Other"
+                else f"only one level in this file ('{levels[0]}')")
+            print(f"[not analysable] {feat}: {not_analysable[feat]}")
             continue
         for level, g in df.groupby(df[feat].astype(str), sort=True):
             rows.append({"characteristic": feat, "level": level, **describe(g, overall)})
@@ -145,6 +154,7 @@ def segments(run_dir, dedup: bool = False) -> pd.DataFrame:
         "segments_high_risk": int((seg["verdict"] == "high-risk").sum()),
         "segments_low_risk": int((seg["verdict"] == "low-risk").sum()),
         "segments_too_small": int((seg["verdict"] == "too small to judge").sum()),
+        "characteristics_not_analysable": not_analysable,
         "hypotheses": res, "theory_verdict": theory, "config": CONFIG,
     }
     write_json(paths["run"] / f"overall{suffix}.json", summary)

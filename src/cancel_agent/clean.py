@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-from common import StepLog, load_mapping, run_paths, source_path, write_json  # noqa: E402
+from common import StepLog, load_mapping, rel_path, run_paths, source_path, write_json  # noqa: E402
 from contract import CONFIG, is_pii  # noqa: E402
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
@@ -132,8 +132,8 @@ def clean(run_dir, dedup: bool = False) -> pd.DataFrame:
     out = paths["derived"] / f"clean{suffix}.csv"
     df.to_csv(out, index=False)
     write_json(paths["run"] / f"clean_log{suffix}.json",
-               {"steps": log.lines, "rows_final": len(df), "output": str(out)})
-    print(f"wrote {out} ({len(df):,} rows)")
+               {"steps": log.lines, "rows_final": len(df), "output": rel_path(out)})
+    print(f"wrote {rel_path(out)} ({len(df):,} rows)")
     return df
 
 
