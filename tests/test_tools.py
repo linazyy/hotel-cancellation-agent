@@ -613,3 +613,75 @@ def test_check_run_log_checker_not_read(tmp_path, call, ok):
     run.mkdir()
     out = check(_fake_log(tmp_path, [call]), run)
     assert out["checks"]["checker_not_read"]["passed"] is ok, out["checks"]["checker_not_read"]
+
+
+# ------------------------------------------- agent-v3: M21, M22 (found in the smoke-v2 test)
+@pytest.fixture
+def pooled_run(run_dir, tmp_path):
+    """Full pipeline on 1,000 toy rows: hotels A/B (500 each, large enough to judge) and two deposit
+    types under 100 bookings (Non Refund 60, all cancelled; Refundable 40), pooled into 'Other'."""
+    from pipeline import pipeline
+    n = 1000
+    dep = ["No Deposit"] * 900 + ["Non Refund"] * 60 + ["Refundable"] * 40
+    csv = tmp_path / "toy.csv"
+    pd.DataFrame({"is_canceled": [1 if dep[i] == "Non Refund" or i % 3 == 0 else 0 for i in range(n)],
+                  "hotel": ["A", "B"] * (n // 2), "deposit_type": dep,
+                  "lead_time": [i % 400 for i in range(n)]}).to_csv(csv, index=False)
+    run_dir.mkdir(parents=True)
+    (run_dir / "mapping.json").write_text(json.dumps({
+        "source_file": str(csv), "dropped_pii": [],
+        "fields": {"is_canceled": {"column": "is_canceled", "positive_values": [1]},
+                   "hotel": {"column": "hotel"}, "deposit_type": {"column": "deposit_type"},
+                   "lead_time": {"column": "lead_time"}}}))
+    pipeline(run_dir)
+    return run_dir
+
+
+def test_segment_counts_add_up(pooled_run):
+    """M21: the draft said '43 segments tested: 0 high-risk, 1 low-risk, 39 too small' (3 not flagged left out)."""
+    for name in ("overall.json", "overall_dedup.json"):
+        o = json.loads((pooled_run / name).read_text())
+        parts = [o["segments_high_risk"], o["segments_low_risk"], o["segments_not_flagged"], o["segments_too_small"]]
+        assert sum(parts) == o["segments_tested"], (name, parts)
+    o = json.loads((pooled_run / "overall.json").read_text())
+    assert o["segments_not_flagged"] > 0                       # the toy has judged-but-not-flagged segments
+    m = re.search(r"(\d+) segments tested: (\d+) high-risk, (\d+) low-risk, (\d+) not flagged, (\d+) too small",
+                  (pooled_run / "report_draft.md").read_text())
+    assert m, "count sentence missing from the draft"
+    tested, *parts = map(int, m.groups())
+    assert sum(parts) == tested == o["segments_tested"]
+
+
+def test_deposit_table_shows_levels_before_pooling(pooled_run):
+    """M22: 'Other' hid that it was mostly Non Refund; each type now has its own row, with its segment."""
+    dc = pd.read_csv(pooled_run / "deposit_composition.csv").set_index("deposit_type")
+    assert set(dc.index) == {"No Deposit", "Non Refund", "Refundable"}
+    assert dc.loc["Non Refund", "n"] == 60 and dc.loc["Non Refund", "cancel_rate"] == 1.0
+    assert dc.loc["Non Refund", "segment_level"] == dc.loc["Refundable", "segment_level"] == "Other"
+    assert dc.loc["No Deposit", "segment_level"] == "No Deposit"
+    seg = pd.read_csv(pooled_run / "segments.csv")
+    assert set(seg[seg.characteristic == "deposit_type"].level) == {"No Deposit", "Other"}   # segments still pooled
+    assert "| Non Refund | Other | 60 |" in (pooled_run / "report_draft.md").read_text()
+
+
+def test_no_flagged_segment_does_not_crash(pooled_run):
+    """M23: with no high- or low-risk segment, adjusted.csv had no columns and the draft step crashed."""
+    from model import ADJUSTED_COLUMNS
+    o = json.loads((pooled_run / "overall.json").read_text())
+    assert o["segments_high_risk"] == o["segments_low_risk"] == 0       # the case that crashed
+    adj = pd.read_csv(pooled_run / "adjusted.csv")
+    assert list(adj.columns) == ADJUSTED_COLUMNS and len(adj) == 0
+    assert (pooled_run / "report_draft.md").exists()                    # the pipeline reached the draft
+    shutil.copy(pooled_run / "report_draft.md", pooled_run / "report.md")
+    r = report_check(pooled_run)                                         # reads adjusted.csv without crashing
+    assert r["untraceable_numbers"] == []
+
+
+def test_draft_with_a_not_testable_hypothesis(pooled_run):
+    """M24: a missing column (here special requests) made hypotheses.csv store n as '389.0'; int() crashed."""
+    hyp = pd.read_csv(pooled_run / "hypotheses.csv", keep_default_na=False)
+    assert "not testable" in set(hyp.result) and "too small to judge" in set(hyp.result)
+    draft = (pooled_run / "report_draft.md").read_text()
+    h1 = [l for l in draft.splitlines() if l.startswith("| H1 |")]
+    assert h1 and all(re.search(r"\| \d[\d,]* \| \d+\.\d%", l) for l in h1), h1   # whole bookings, not '389.0'
+    assert "| H2 |" in draft and "**not testable**" in draft

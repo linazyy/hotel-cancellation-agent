@@ -23,6 +23,9 @@ from contract import SEGMENT_FEATURES  # noqa: E402
 
 NOT_CONVERGED = "not estimable (model did not converge)"
 NO_CI = "not estimable (no confidence interval)"
+ADJUSTED_COLUMNS = ["segment", "kind", "n_in_segment", "raw_diff_vs_rest_pp", "ame_pp", "ame_ci_low_pp",
+                    "ame_ci_high_pp", "ame_se_pp", "p_value", "converged", "n_controls", "holds_when_adjusted",
+                    "status"]
 
 
 def adjusted_ame(df: pd.DataFrame, indicator: pd.Series, own_feature: str) -> dict:
@@ -81,7 +84,9 @@ def model(run_dir) -> pd.DataFrame:
             rows.append({**base, "status": f"failed: {type(e).__name__}: {e}"[:200]})
         print(f"[adjusted] {label}: raw {raw_diff:+.1f} pp vs rest; "
               f"adjusted {rows[-1].get('ame_pp', float('nan')):+.1f} pp ({rows[-1]['status']})")
-    out = pd.DataFrame(rows)
+    # always write the header: with no flagged segment the file had no columns at all, and the report
+    # draft and report_check crashed reading it (M23)
+    out = pd.DataFrame(rows) if rows else pd.DataFrame(columns=ADJUSTED_COLUMNS)
     out.to_csv(paths["run"] / "adjusted.csv", index=False)
     print(f"wrote {rel_path(paths['run'] / 'adjusted.csv')} ({len(out)} adjusted checks; overall rate {overall:.3f})")
     return out

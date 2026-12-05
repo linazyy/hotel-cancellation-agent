@@ -153,6 +153,8 @@ def segments(run_dir, dedup: bool = False) -> pd.DataFrame:
         "segments_tested": int(len(seg)),
         "segments_high_risk": int((seg["verdict"] == "high-risk").sum()),
         "segments_low_risk": int((seg["verdict"] == "low-risk").sum()),
+        # judged (n >= min_n) but neither flag: printed too, so the four counts add up to segments_tested (M21)
+        "segments_not_flagged": int((seg["verdict"] == "not flagged").sum()),
         "segments_too_small": int((seg["verdict"] == "too small to judge").sum()),
         "characteristics_not_analysable": not_analysable,
         "hypotheses": res, "theory_verdict": theory, "config": CONFIG,
@@ -160,6 +162,7 @@ def segments(run_dir, dedup: bool = False) -> pd.DataFrame:
     write_json(paths["run"] / f"overall{suffix}.json", summary)
     print(f"overall rate {overall:.3f} [{lo:.3f}, {hi:.3f}] on {n:,} rows; "
           f"{summary['segments_high_risk']} high-risk, {summary['segments_low_risk']} low-risk, "
+          f"{summary['segments_not_flagged']} not flagged, "
           f"{summary['segments_too_small']} too small, of {len(seg)} segments")
     print("hypotheses:", res, "| theory:", theory)
 
@@ -172,9 +175,13 @@ def segments(run_dir, dedup: bool = False) -> pd.DataFrame:
 def _deposit_composition(df: pd.DataFrame, run) -> None:
     if "deposit_type" not in df:
         return
+    # one row per deposit type as recorded, before pooling, so a pooled "Other" cannot hide which type it
+    # is (M22); segment_level says which segment of segments.csv the row belongs to
+    by = "deposit_type_raw" if "deposit_type_raw" in df else "deposit_type"
     rows = []
-    for level, g in df.groupby("deposit_type"):
-        r = {"deposit_type": level, "n": len(g), "cancel_rate": g["is_canceled"].mean()}
+    for level, g in df.groupby(by):
+        r = {"deposit_type": level, "segment_level": g["deposit_type"].iloc[0], "n": len(g),
+             "cancel_rate": g["is_canceled"].mean()}
         if "lead_time" in g:
             r["median_lead_time_days"] = g["lead_time"].median()
         for feat in ("market_segment", "distribution_channel", "customer_type"):

@@ -125,7 +125,8 @@ def draft_report(run_dir) -> str:
           f"above the overall rate and its 95% CI lies above it; **low-risk** is the mirror image; segments "
           f"with fewer than {CONFIG['min_n']} bookings are **too small to judge**. "
           f"{o['segments_tested']} segments tested: {o['segments_high_risk']} high-risk, "
-          f"{o['segments_low_risk']} low-risk, {o['segments_too_small']} too small to judge.", ""]
+          f"{o['segments_low_risk']} low-risk, {o['segments_not_flagged']} not flagged, "
+          f"{o['segments_too_small']} too small to judge.", ""]
 
     def seg_rows(df, ranked):
         rows = []
@@ -168,7 +169,8 @@ def draft_report(run_dir) -> str:
     hrows = []
     for _, r in hyp.iterrows():
         hrows.append([r["id"], r["hypothesis"], r["expected"], str(r["bin"]),
-                      num(r["n"]) if r.get("n", "") != "" else "", pct(float(r["rate"])) if r.get("rate", "") != "" else "",
+                      # float first: with a not-testable row (empty n) the column is written as "389.0" (M24)
+                      num(float(r["n"])) if r.get("n", "") != "" else "", pct(float(r["rate"])) if r.get("rate", "") != "" else "",
                       r["verdict"], f"**{r['result']}**"])
     L += [table(hrows, ["H", "Hypothesis", "Expected", "Bin", "Bookings", "Cancel rate", "Bin verdict", "Result"]), ""]
     L += [f"**Theory verdict: {o['theory_verdict']}.**", "",
@@ -177,7 +179,7 @@ def draft_report(run_dir) -> str:
     # deposit trap
     if (run / "deposit_composition.csv").exists():
         dc = pd.read_csv(run / "deposit_composition.csv")
-        cols = [c for c in ["deposit_type", "n", "cancel_rate", "median_lead_time_days", "top_market_segment", "top_market_segment_share", "top_distribution_channel",
+        cols = [c for c in ["deposit_type", "segment_level", "n", "cancel_rate", "median_lead_time_days", "top_market_segment", "top_market_segment_share", "top_distribution_channel",
                             "top_distribution_channel_share", "duplicate_share"] if c in dc]
         fmt = {"n": num, "cancel_rate": pct, "top_market_segment_share": pct,
                "top_distribution_channel_share": pct, "duplicate_share": pct,
@@ -198,9 +200,11 @@ def draft_report(run_dir) -> str:
           "or repeated records (the second column drops them).", ""]
     side = [["Rows analysed", num(o["rows"]), num(od["rows"])],
             ["Overall cancellation rate", pct(o["overall_rate"]), pct(od["overall_rate"])],
-            ["Segments high-risk / low-risk / too small",
-             f"{o['segments_high_risk']} / {o['segments_low_risk']} / {o['segments_too_small']}",
-             f"{od['segments_high_risk']} / {od['segments_low_risk']} / {od['segments_too_small']}"]]
+            ["Segments high-risk / low-risk / not flagged / too small",
+             f"{o['segments_high_risk']} / {o['segments_low_risk']} / {o['segments_not_flagged']} / "
+             f"{o['segments_too_small']}",
+             f"{od['segments_high_risk']} / {od['segments_low_risk']} / {od['segments_not_flagged']} / "
+             f"{od['segments_too_small']}"]]
     side += [[f"{h} result", hm.get(h, "n/a"), hd.get(h, "n/a")] for h in sorted(hm)]
     side += [["Theory verdict", o["theory_verdict"], od["theory_verdict"]]]
     L += [table(side, ["", "Main run (all rows)", "Without duplicates"]), ""]

@@ -2,6 +2,20 @@
 
 Each version of the agent gets an entry and a git tag. Mistakes are described in [mistakes.md](mistakes.md).
 
+## agent-v3 (fixes from the agent-v2 smoke test)
+Each change fixes a mistake found in the `smoke-v2` run (M21, M22) or by the new tests written for them (M23, M24).
+
+- **M21, segment counts:** the report gives the number of segments judged but not flagged, so high-risk + low-risk + not flagged + too small add up to the segments tested (`segments_not_flagged` in `overall.json`; the decision-rule sentence and the robustness table).
+- **M22, deposit table:** one row per deposit type as recorded, before pooling, with `segment_level` naming the segment it belongs to. A pooled "Other" can no longer hide which type it is. Segments are still pooled.
+- **M23, no flagged segment:** `adjusted.csv` always has its header, so the report draft and `report_check` no longer crash when nothing is flagged.
+- **M24, hypothesis not testable:** the report draft no longer crashes when a hypothesis column is missing (bookings counts were stored as "389.0").
+
+Tests: 133 passed (129 in agent-v2, plus 4 for M21 to M24, which run the whole pipeline on a toy file).
+
+**Open, to fix after run A** (Lina's decision; none changes a number or verdict): M25 (`check_run_log.py` copies denied commands, with full paths, into `run_log_check.json`), M26 (adjusted-check sentence and figure always under "High-risk segments"), M27 ("Checks passed" asks for the `report_check` result before it has run).
+
+**Smoke test** (`data/derived/variants/smoke.csv`; log `logs/runs/smoke-v3.jsonl`, run `results/smoke-20261205-2304/`): all 13 `check_run_log.py` checks passed, `report_check` passed. One permission denial: the critic tried a shell loop (`cd … && for f in …; do echo …`) that is not an allowed command, and read the same files with Read instead. The fixes show in the run: "43 segments tested: 0 high-risk, 1 low-risk, 3 not flagged, 39 too small to judge", which adds up (M21); the deposit table has separate rows for No Deposit (430), Non Refund (68, 100.0%) and Refundable (1), the last two marked as pooled into "Other" (M22). The critic raised 7 points: 7 accepted and fixed, 0 rejected, 0 still uncertain. Home paths and the user name (in the log, and in `run_log_check.json`, which copies the denied command) were replaced by `~` and `<user>` before the commit.
+
 ## agent-v2 (fixes from the agent-v1 smoke test)
 Each change fixes a mistake found in the `smoke-v1` run (M16 to M19) or while building this version (M20).
 

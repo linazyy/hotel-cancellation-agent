@@ -118,6 +118,9 @@ def clean(run_dir, dedup: bool = False) -> pd.DataFrame:
         m = pd.to_numeric(df["arrival_month"], errors="coerce")
         if m.notna().all():
             df["arrival_month"] = m.astype(int).map(lambda i: MONTHS[i - 1])
+    if "deposit_type" in df:
+        # the deposit table shows the levels as recorded, before pooling (M22); segments use the pooled ones
+        df["deposit_type_raw"] = df["deposit_type"].fillna("Unknown").astype(str)
     for c in ("hotel", "deposit_type", "market_segment", "distribution_channel", "customer_type",
               "meal", "arrival_month"):
         if c in df:
