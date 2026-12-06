@@ -137,7 +137,7 @@ I used a separate Claude chat for guidance and review during the project.
 | `data/raw/hotels.csv`, `data/README.md` | the development dataset (never modified) and every column described |
 | `data/derived/` | rebuilt by scripts, not in git |
 | `results/<run>/` | one folder per run; `results/reference/` the independent reference numbers; `results/version_scores.csv` the scores per version |
-| `logs/runs/` | the log of every headless run (home paths replaced by `~`) |
+| `logs/runs/` | the log of every headless run (home paths replaced by `~`); readable transcripts of run A: [`hotels-v4.transcript.md`](logs/runs/hotels-v4.transcript.md) (final, agent-v4) and [`hotels-v3.transcript.md`](logs/runs/hotels-v3.transcript.md) (agent-v3), made by `tests/export_transcript.py` |
 | `agents/` | the headless runner and the isolated v0 baseline |
 | `tests/` | unit and golden tests, the reference, the log check, the trap builder and the scorer |
 
