@@ -1,0 +1,19 @@
+segment_a,segment_b,n_a,share_of_a_in_b
+special_requests_bin = 0,lead_time_bin = 181-365,11668,0.20303393897840247
+special_requests_bin = 0,market_segment = Groups,11668,0.2582276311278711
+special_requests_bin = 0,previous_cancellations_bin = 1,11668,0.07601988344189235
+special_requests_bin = 0,lead_time_bin = >365,11668,0.03608159067535139
+lead_time_bin = 181-365,special_requests_bin = 0,3589,0.6600724435775982
+lead_time_bin = 181-365,market_segment = Groups,3589,0.3240456951797158
+lead_time_bin = 181-365,previous_cancellations_bin = 1,3589,0.16271942045137922
+market_segment = Groups,special_requests_bin = 0,3295,0.9144157814871017
+market_segment = Groups,lead_time_bin = 181-365,3295,0.352959028831563
+market_segment = Groups,previous_cancellations_bin = 1,3295,0.16267071320182094
+market_segment = Groups,lead_time_bin = >365,3295,0.10773899848254932
+previous_cancellations_bin = 1,special_requests_bin = 0,1007,0.8808341608738828
+previous_cancellations_bin = 1,lead_time_bin = 181-365,1007,0.579940417080437
+previous_cancellations_bin = 1,market_segment = Groups,1007,0.5322740814299901
+previous_cancellations_bin = 1,lead_time_bin = >365,1007,0.028798411122144985
+lead_time_bin = >365,special_requests_bin = 0,536,0.7854477611940298
+lead_time_bin = >365,market_segment = Groups,536,0.6623134328358209
+lead_time_bin = >365,previous_cancellations_bin = 1,536,0.054104477611940295

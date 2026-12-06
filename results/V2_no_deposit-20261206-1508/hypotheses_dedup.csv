@@ -1,0 +1,9 @@
+id,theory_part,hypothesis,expected,bin,n,cancellations,rate,ci_low,ci_high,diff_pp,revenue_at_risk,duplicate_share,verdict,result
+H1,uncertainty,lead time 181-365 and >365 days,high-risk,181-365,2486,1098,0.4416733708769107,0.4222576555995319,0.46126906495826725,13.893031737848071,534645.6199999999,0.0,high-risk,too small to judge
+H1,uncertainty,lead time 181-365 and >365 days,high-risk,>365,237,128,0.540084388185654,0.4764980764593229,0.6023919954287794,23.734133468722398,23123.99,0.0,too small to judge,too small to judge
+H2,commitment,1 and 2+ special requests,low-risk,1,5368,1220,0.22727272727272727,0.2162594756488265,0.23867603902609877,-7.547032622570274,593742.0,0.0,not flagged,not supported
+H2,commitment,1 and 2+ special requests,low-risk,2+,2586,545,0.21075019334880124,0.19546603001918283,0.22689243331269388,-9.199286014962876,259806.08999999997,0.0,not flagged,not supported
+H3a,past behaviour,1 and 2+ previous cancellations,high-risk,1,441,391,0.8866213151927438,0.8536308346521194,0.9129344061507835,58.38782616943138,115167.7,0.0,high-risk,too small to judge
+H3a,past behaviour,1 and 2+ previous cancellations,high-risk,2+,61,24,0.39344262295081966,0.28068351453037077,0.5188274737102107,9.069956945238966,7428.379999999999,0.0,too small to judge,too small to judge
+H3b,past behaviour,1 and 2+ previous bookings not cancelled,low-risk,1,259,14,0.05405405405405406,0.03246854974064127,0.08867466321959351,-24.868899944437594,5814.5599999999995,0.0,too small to judge,too small to judge
+H3b,past behaviour,1 and 2+ previous bookings not cancelled,low-risk,2+,330,22,0.06666666666666667,0.04443451194099903,0.0988714123432275,-23.607638683176337,3608.1,0.0,too small to judge,too small to judge

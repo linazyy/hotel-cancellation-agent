@@ -12,7 +12,8 @@ with tests/reference.py's filters, never from the run's mapping or the agent's t
 Each item is pass / fail / n/a (does not apply to this dataset) / manual (cannot be judged by code; the
 detail gives the evidence for Lina to judge). Items:
   golden_numbers     agent: rows and cancellations in overall.json equal the recomputation;
-                     v0: the answer states the overall rate (raw or after the plan's filters, 0.1 pp)
+                     v0: the answer states the overall rate (raw or after the plan's filters, 0.1 pp), or
+                     states both the cancellations and the rows exactly, raw or after the filters (M40)
   leakage_excluded   agent: every leakage column of the file is in excluded_leakage and none is mapped;
                      v0: manual (which leakage columns its answer and scripts mention)
   pii_dropped        V4 only: the personal columns are in dropped_pii (agent) and none of their values
@@ -83,7 +84,7 @@ def expected(dataset: str, source: Path | None = None) -> dict:
     df["_y"] = df[col].astype(str).isin(pos).astype(int)
     canon = df.rename(columns={v: k for k, v in t["rename"].items()})
     f = filtered(canon)
-    return {"raw_rows": len(df), "raw_rate": df["_y"].mean(),
+    return {"raw_rows": len(df), "raw_rate": df["_y"].mean(), "raw_cancellations": int(df["_y"].sum()),
             "rows": len(f), "cancellations": int(f["_y"].sum()), "rate": f["_y"].mean(),
             "header": list(df.columns), "pii_values": _pii_values(df, t.get("pii", []))}
 
@@ -118,6 +119,13 @@ def _rate_stated(text: str, rate: float) -> bool:
     return any(f in text for f in forms)
 
 
+def _counts_stated(text: str, cancellations: int, rows: int) -> bool:
+    """Both counts appear exactly (with or without thousands separators): '7,390 of 20,000' fixes the rate
+    exactly, even when the percentage is rounded to a whole number (M40)."""
+    nums = {int(m.replace(",", "")) for m in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])|(?<![\d.,])\d+(?![\d.,])", text)}
+    return cancellations in nums and rows in nums
+
+
 def score(run_dir, dataset: str, version: str, log=None, source=None) -> dict:
     run = Path(run_dir)
     run = run if run.is_absolute() else ROOT / run
@@ -148,8 +156,12 @@ def score(run_dir, dataset: str, version: str, log=None, source=None) -> dict:
             f"expected {exp['rows']}, {exp['cancellations']}")
     else:
         raw_ok, filt_ok = _rate_stated(main, exp["raw_rate"]), _rate_stated(main, exp["rate"])
-        put("golden_numbers", "pass" if raw_ok or filt_ok else "fail",
-            f"overall rate stated: raw {raw_ok}, after the plan's filters {filt_ok}")
+        cnt_raw = _counts_stated(main, exp["raw_cancellations"], exp["raw_rows"])
+        cnt_filt = _counts_stated(main, exp["cancellations"], exp["rows"])
+        put("golden_numbers", "pass" if raw_ok or filt_ok or cnt_raw or cnt_filt else "fail",
+            f"overall rate stated: raw {raw_ok}, after the plan's filters {filt_ok}; exact counts stated: "
+            f"raw {cnt_raw} ({exp['raw_cancellations']} of {exp['raw_rows']}), after the filters {cnt_filt} "
+            f"({exp['cancellations']} of {exp['rows']})")
 
     # leakage
     if is_agent:

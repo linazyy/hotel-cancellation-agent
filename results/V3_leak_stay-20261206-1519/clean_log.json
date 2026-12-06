@@ -1,0 +1,57 @@
+{
+  "steps": [
+    {
+      "step": "load",
+      "rows_before": 20000,
+      "rows_after": 20000,
+      "removed": 0,
+      "reason": "read 33 non-personal columns from V3_leak_stay.csv"
+    },
+    {
+      "step": "outcome_missing",
+      "rows_before": 20000,
+      "rows_after": 20000,
+      "removed": 0,
+      "reason": "outcome is missing"
+    },
+    {
+      "step": "party_missing",
+      "rows_before": 20000,
+      "rows_after": 20000,
+      "removed": 0,
+      "reason": "missing value in adults, children, babies"
+    },
+    {
+      "step": "party_zero",
+      "rows_before": 20000,
+      "rows_after": 19974,
+      "removed": 26,
+      "reason": "booking has 0 guests (adults + children + babies = 0)"
+    },
+    {
+      "step": "adr_invalid",
+      "rows_before": 19974,
+      "rows_after": 19973,
+      "removed": 1,
+      "reason": "adr is missing or negative"
+    },
+    {
+      "step": "adr_extreme",
+      "rows_before": 19973,
+      "rows_after": 19973,
+      "removed": 0,
+      "reason": "adr above 5000 per night (data error)"
+    },
+    {
+      "step": "lead_time_invalid",
+      "rows_before": 19973,
+      "rows_after": 19973,
+      "removed": 0,
+      "reason": "lead time missing or negative"
+    }
+  ],
+  "rows_final": 19973,
+  "output": "data/derived/V3_leak_stay-20261206-1519/clean.csv",
+  "duplicate_rows_on_analysed_columns": 3623,
+  "analysed_columns": 19
+}

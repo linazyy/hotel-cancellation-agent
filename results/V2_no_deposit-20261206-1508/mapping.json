@@ -1,0 +1,45 @@
+{
+  "source_file": "data/derived/variants/V2_no_deposit.csv",
+  "currency": null,
+  "fields": {
+    "is_canceled": {"column": "is_canceled", "positive_values": [1]},
+    "hotel": {"column": "hotel"},
+    "lead_time": {"column": "lead_time"},
+    "market_segment": {"column": "market_segment"},
+    "distribution_channel": {"column": "distribution_channel"},
+    "customer_type": {"column": "customer_type"},
+    "is_repeated_guest": {"column": "is_repeated_guest"},
+    "previous_cancellations": {"column": "previous_cancellations"},
+    "previous_bookings_not_canceled": {"column": "previous_bookings_not_canceled"},
+    "meal": {"column": "meal"},
+    "special_requests": {"column": "total_of_special_requests"},
+    "arrival_month": {"column": "arrival_date_month"},
+    "adr": {"column": "adr"},
+    "weekend_nights": {"column": "stays_in_weekend_nights"},
+    "week_nights": {"column": "stays_in_week_nights"},
+    "adults": {"column": "adults"},
+    "children": {"column": "children"},
+    "babies": {"column": "babies"}
+  },
+  "dropped_pii": [],
+  "excluded_leakage": {
+    "country": "excluded as a precaution: a guest's nationality is often only confirmed at check-in, so it may be recorded differently for guests who never arrive",
+    "assigned_room_type": "assigned at check-in, so only complete for guests who arrived",
+    "required_car_parking_spaces": "excluded as a precaution: parking is often recorded or confirmed at arrival, so it may be filled in only for guests who arrive",
+    "reservation_status": "records the outcome itself (Canceled / Check-Out / No-Show)",
+    "reservation_status_date": "date of the final status, known only after the outcome"
+  },
+  "excluded_post_booking": {
+    "booking_changes": "can be updated after booking, up to the cancellation or arrival",
+    "days_in_waiting_list": "measured until confirmation, may be updated after booking"
+  },
+  "unmapped": [
+    "arrival_date_year",
+    "arrival_date_week_number",
+    "arrival_date_day_of_month",
+    "reserved_room_type",
+    "agent",
+    "company"
+  ],
+  "missing_fields": ["deposit_type"]
+}

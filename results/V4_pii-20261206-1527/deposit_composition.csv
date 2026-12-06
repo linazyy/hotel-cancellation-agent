@@ -1,0 +1,4 @@
+deposit_type,segment_level,n,cancel_rate,median_lead_time_days,top_market_segment,top_market_segment_share,top_distribution_channel,top_distribution_channel_share,top_customer_type,top_customer_type_share,duplicate_share
+No Deposit,No Deposit,17516,0.28305549212148895,57.0,Online TA,0.5397350993377483,TA/TO,0.8022379538707467,Transient,0.7343000685087919,0.07570221511760676
+Non Refund,Non Refund,2430,0.9938271604938271,186.0,Groups,0.6275720164609053,TA/TO,0.9374485596707819,Transient,0.8798353909465021,0.7267489711934156
+Refundable,Other,27,0.2222222222222222,169.0,Groups,0.9629629629629629,Direct,0.6666666666666666,Transient-Party,0.9259259259259259,0.07407407407407407

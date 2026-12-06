@@ -232,3 +232,14 @@ def test_causal_wording_allows_the_same_technical_terms_as_report_check():
     from score_run import _causal
     assert _causal("Adjusted check (average marginal effect of the segment indicator): 23 of 23 fits converged.") == []
     assert _causal("Long lead times drive cancellations.") == ["drive"]
+
+
+def test_v0_exact_counts_count_as_the_rate(tmp_path):
+    """M40: '37% of the 20,000 bookings were cancelled (7,390 ...)' states the rate exactly through its
+    counts, though the whole-number percentage is outside the 0.1 pp rule."""
+    from score_run import _counts_stated
+    text = "**Bottom line:** 37% of the 20,000 bookings were cancelled (7,390, including 208 no-shows)."
+    assert _counts_stated(text, 7390, 20000)
+    assert _counts_stated("7390 of 20000 cancelled", 7390, 20000)
+    assert not _counts_stated(text, 7379, 19973)            # other counts: no
+    assert not _counts_stated("37% of 20,000 bookings", 7390, 20000)   # one count alone is not enough

@@ -1,0 +1,28 @@
+{
+  "source_file": "data/derived/variants/V2_no_deposit.csv",
+  "source_sha256": "265c867145650452b5e2151b9c3b557957907bc0543c40a35797d7551104cb79",
+  "errors": [],
+  "warnings": [
+    "no 'currency' in mapping.json: money is labelled 'in the file's currency (assumed EUR)'"
+  ],
+  "row_rule_counts": {
+    "outcome_values": [
+      "0",
+      "1"
+    ],
+    "outcome_positive_rows": 7390,
+    "outcome_missing": 0,
+    "lead_time_negative": 0,
+    "adr_negative": 1,
+    "adr_missing": 0,
+    "party_missing": 0,
+    "party_zero": 26,
+    "weekend_nights_negative": 0,
+    "week_nights_negative": 0,
+    "previous_cancellations_negative": 0,
+    "previous_bookings_not_canceled_negative": 0,
+    "special_requests_negative": 0,
+    "rows": 20000
+  },
+  "passed": true
+}

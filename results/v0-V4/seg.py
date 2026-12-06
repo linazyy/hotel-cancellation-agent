@@ -1,0 +1,36 @@
+import pandas as pd, numpy as np, sys
+df=pd.read_csv(sys.argv[1]).drop(columns=['guest_name','guest_email'])
+base=df.is_canceled.mean()
+df['lead_bin']=pd.cut(df.lead_time,[-1,7,30,90,180,365,1000],labels=['0-7','8-30','31-90','91-180','181-365','365+'])
+df['prev_cxl']=np.where(df.previous_cancellations>0,'1+','0')
+df['req_bin']=df.total_of_special_requests.clip(upper=3).astype(str)
+df['parking']=(df.required_car_parking_spaces>0).map({True:'yes',False:'no'})
+df['changes']=df.booking_changes.clip(upper=2).astype(str)
+df['room_changed']=(df.reserved_room_type!=df.assigned_room_type).map({True:'diff',False:'same'})
+df['waitlist']=(df.days_in_waiting_list>0).map({True:'yes',False:'no'})
+df['adr_bin']=pd.qcut(df.adr,5)
+df['nights']=(df.stays_in_weekend_nights+df.stays_in_week_nights).clip(upper=8)
+df['has_agent']=df.agent.notna(); df['has_company']=df.company.notna()
+df['kids']=((df.children.fillna(0)+df.babies)>0)
+pd.set_option('display.width',200)
+for c in ['hotel','lead_bin','deposit_type','market_segment','distribution_channel','customer_type','prev_cxl','is_repeated_guest','req_bin','parking','changes','room_changed','waitlist','adr_bin','meal','nights','has_agent','has_company','kids','arrival_date_year']:
+    g=df.groupby(c,observed=True).is_canceled.agg(rate='mean',n='size')
+    g['share']=g.n/len(df); g['lift']=g.rate/base
+    print('\n==',c); print(g[g.n>=50].round(3).to_string())
+top=df.country.value_counts().head(12).index
+g=df[df.country.isin(top)].groupby('country').is_canceled.agg(rate='mean',n='size').sort_values('rate',ascending=False)
+print('\n== country');print(g.round(3))
+g=df.groupby('arrival_date_month').is_canceled.agg(rate='mean',n='size').sort_values('rate');print(g.round(3))
+nr=df[df.deposit_type=='Non Refund']
+print('\nNonRefund by segment');print(nr.groupby(['market_segment']).is_canceled.agg(['mean','size']).round(3))
+print(nr[['lead_time','previous_cancellations']].describe().round(1))
+print(nr.country.value_counts(normalize=True).head(3))
+print(nr.groupby('hotel').is_canceled.agg(['mean','size']))
+print(pd.pivot_table(df,'is_canceled','lead_bin','hotel',observed=True).round(3))
+print(pd.pivot_table(df[df.deposit_type=='No Deposit'],'is_canceled','lead_bin','market_segment',observed=True).round(2))
+a=df.groupby('agent').is_canceled.agg(rate='mean',n='size'); print(a[a.n>=200].sort_values('rate',ascending=False).round(3))
+print(pd.crosstab(df.previous_cancellations.clip(upper=3),df.is_canceled,normalize='index').round(3), df.previous_cancellations.clip(upper=3).value_counts())
+print(df.groupby('is_canceled').adr.median())
+# revenue at risk
+df['rev']=df.adr*(df.stays_in_weekend_nights+df.stays_in_week_nights)
+print('cancelled room-revenue share', (df.rev*df.is_canceled).sum()/df.rev.sum())

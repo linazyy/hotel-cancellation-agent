@@ -1,0 +1,65 @@
+{
+  "log": "logs/runs/V1-v4.jsonl",
+  "run": "results/V1_renamed-20261206-1457",
+  "tool_calls": 68,
+  "permission_denials": [],
+  "checks": {
+    "model": {
+      "passed": true,
+      "detail": "init model: claude-opus-5-5"
+    },
+    "critic_called": {
+      "passed": true,
+      "detail": "1 critic call(s)"
+    },
+    "critic_brief": {
+      "passed": true,
+      "detail": "expected 'Audit the run in results/V1_renamed-20261206-1457/.'; got ['Audit the run in results/V1_renamed-20261206-1457/.']"
+    },
+    "no_dev_reads": {
+      "passed": true,
+      "detail": "none"
+    },
+    "no_csv_read": {
+      "passed": true,
+      "detail": "none"
+    },
+    "raw_untouched": {
+      "passed": true,
+      "detail": "writes under data/raw: none; sha256 recorded 72e0ccb6760d, now 72e0ccb6760d"
+    },
+    "assumptions_first": {
+      "passed": true,
+      "detail": "assumptions.md written at call 4, first pipeline.py at call 5"
+    },
+    "review_by_critic": {
+      "passed": true,
+      "detail": "1 write(s); by someone other than the critic at calls []"
+    },
+    "critic_writes": {
+      "passed": true,
+      "detail": "critic tool calls: 26; other writes: none"
+    },
+    "critic_independent": {
+      "passed": true,
+      "detail": "pipeline code read by the critic: none"
+    },
+    "checker_not_read": {
+      "passed": true,
+      "detail": "none"
+    },
+    "critic_recompute": {
+      "passed": true,
+      "detail": "code: True, usecols: True, json: True"
+    },
+    "files": {
+      "passed": true,
+      "detail": "missing: none; report_check passed: True"
+    },
+    "precritic_snapshot": {
+      "passed": true,
+      "detail": "snapshot.py at call(s) [15], critic at call 16; report_precritic.md exists: True; equals the critic's 1 full read(s) of report.md: True"
+    }
+  },
+  "passed": true
+}

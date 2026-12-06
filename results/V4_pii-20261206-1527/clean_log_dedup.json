@@ -1,0 +1,62 @@
+{
+  "steps": [
+    {
+      "step": "load",
+      "rows_before": 20000,
+      "rows_after": 20000,
+      "removed": 0,
+      "reason": "read 32 non-personal columns from V4_pii.csv"
+    },
+    {
+      "step": "dedup",
+      "rows_before": 20000,
+      "rows_after": 16904,
+      "removed": 3096,
+      "reason": "dropped exact duplicate rows (robustness run)"
+    },
+    {
+      "step": "outcome_missing",
+      "rows_before": 16904,
+      "rows_after": 16904,
+      "removed": 0,
+      "reason": "outcome is missing"
+    },
+    {
+      "step": "party_missing",
+      "rows_before": 16904,
+      "rows_after": 16904,
+      "removed": 0,
+      "reason": "missing value in adults, children, babies"
+    },
+    {
+      "step": "party_zero",
+      "rows_before": 16904,
+      "rows_after": 16880,
+      "removed": 24,
+      "reason": "booking has 0 guests (adults + children + babies = 0)"
+    },
+    {
+      "step": "adr_invalid",
+      "rows_before": 16880,
+      "rows_after": 16879,
+      "removed": 1,
+      "reason": "adr is missing or negative"
+    },
+    {
+      "step": "adr_extreme",
+      "rows_before": 16879,
+      "rows_after": 16879,
+      "removed": 0,
+      "reason": "adr above 5000 per night (data error)"
+    },
+    {
+      "step": "lead_time_invalid",
+      "rows_before": 16879,
+      "rows_after": 16879,
+      "removed": 0,
+      "reason": "lead time missing or negative"
+    }
+  ],
+  "rows_final": 16879,
+  "output": "data/derived/V4_pii-20261206-1527/clean_dedup.csv"
+}

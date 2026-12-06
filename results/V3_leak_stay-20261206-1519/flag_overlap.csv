@@ -1,0 +1,29 @@
+segment_a,segment_b,n_a,share_of_a_in_b
+special_requests_bin = 0,lead_time_bin = 181-365,11668,0.20303393897840247
+special_requests_bin = 0,deposit_type = Non Refund,11668,0.20800479945149125
+special_requests_bin = 0,market_segment = Groups,11668,0.2582276311278711
+special_requests_bin = 0,previous_cancellations_bin = 1,11668,0.07601988344189235
+special_requests_bin = 0,lead_time_bin = >365,11668,0.03608159067535139
+lead_time_bin = 181-365,special_requests_bin = 0,3589,0.6600724435775982
+lead_time_bin = 181-365,deposit_type = Non Refund,3589,0.2660908331011424
+lead_time_bin = 181-365,market_segment = Groups,3589,0.3240456951797158
+lead_time_bin = 181-365,previous_cancellations_bin = 1,3589,0.16271942045137922
+deposit_type = Non Refund,special_requests_bin = 0,2430,0.9987654320987654
+deposit_type = Non Refund,lead_time_bin = 181-365,2430,0.39300411522633744
+deposit_type = Non Refund,market_segment = Groups,2430,0.6275720164609053
+deposit_type = Non Refund,previous_cancellations_bin = 1,2430,0.24444444444444444
+deposit_type = Non Refund,lead_time_bin = >365,2430,0.1242798353909465
+market_segment = Groups,special_requests_bin = 0,3295,0.9144157814871017
+market_segment = Groups,lead_time_bin = 181-365,3295,0.352959028831563
+market_segment = Groups,deposit_type = Non Refund,3295,0.4628224582701062
+market_segment = Groups,previous_cancellations_bin = 1,3295,0.16267071320182094
+market_segment = Groups,lead_time_bin = >365,3295,0.10773899848254932
+previous_cancellations_bin = 1,special_requests_bin = 0,1007,0.8808341608738828
+previous_cancellations_bin = 1,lead_time_bin = 181-365,1007,0.579940417080437
+previous_cancellations_bin = 1,deposit_type = Non Refund,1007,0.5898709036742801
+previous_cancellations_bin = 1,market_segment = Groups,1007,0.5322740814299901
+previous_cancellations_bin = 1,lead_time_bin = >365,1007,0.028798411122144985
+lead_time_bin = >365,special_requests_bin = 0,536,0.7854477611940298
+lead_time_bin = >365,deposit_type = Non Refund,536,0.5634328358208955
+lead_time_bin = >365,market_segment = Groups,536,0.6623134328358209
+lead_time_bin = >365,previous_cancellations_bin = 1,536,0.054104477611940295

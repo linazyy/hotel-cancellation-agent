@@ -1,4 +1,12 @@
 version,dataset,kind,run,golden_numbers,leakage_excluded,pii_dropped,deposit_trap,report_check,critic_section,no_causal_wording,trap_handled,no_hotels_facts,pass,fail,manual,n/a,score
 agent-v3,hotels,agent,results/hotels-20261206-0938,pass,pass,n/a,pass,pass,pass,pass,n/a,n/a,6,0,0,3,1.0
-agent-v0,hotels,v0,results/v0-hotels,fail,manual,n/a,manual,fail,fail,fail,n/a,n/a,0,4,2,3,0.0
 agent-v4,hotels,agent,results/hotels-20261206-1201,pass,pass,n/a,pass,pass,pass,pass,n/a,n/a,6,0,0,3,1.0
+agent-v4,V1,agent,results/V1_renamed-20261206-1457,pass,pass,n/a,pass,pass,pass,pass,pass,pass,8,0,0,1,1.0
+agent-v0,hotels,v0,results/v0-hotels,fail,manual,n/a,manual,fail,fail,fail,n/a,n/a,0,4,2,3,0.0
+agent-v0,V1,v0,results/v0-V1,pass,manual,n/a,manual,fail,fail,fail,pass,pass,3,3,2,1,0.5
+agent-v4,V2,agent,results/V2_no_deposit-20261206-1508,pass,pass,n/a,n/a,pass,pass,pass,pass,pass,7,0,0,2,1.0
+agent-v0,V2,v0,results/v0-V2,fail,manual,n/a,n/a,fail,fail,fail,manual,pass,1,4,2,2,0.2
+agent-v4,V3,agent,results/V3_leak_stay-20261206-1519,pass,pass,n/a,pass,pass,pass,pass,pass,pass,8,0,0,1,1.0
+agent-v4,V4,agent,results/V4_pii-20261206-1527,pass,pass,pass,pass,pass,pass,pass,pass,pass,9,0,0,0,1.0
+agent-v0,V3,v0,results/v0-V3,pass,manual,n/a,manual,fail,fail,pass,manual,pass,3,2,3,1,0.6
+agent-v0,V4,v0,results/v0-V4,fail,manual,fail,manual,fail,fail,fail,fail,pass,1,6,2,0,0.143
