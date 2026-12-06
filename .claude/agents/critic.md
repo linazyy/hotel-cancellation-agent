@@ -62,7 +62,19 @@ difference above 0.1 percentage points, with the report line. Never change a num
 - conclusions follow from the verdicts (no "supported" where the table says otherwise; the theory
   verdict follows the rule stated in the report);
 - limits are stated (associational, multiple comparisons, duplicates, rebooking);
-- each action is tied to a flagged segment and is a test with a control group and a measure.
+- each action is tied to a flagged segment and is a test with a control group and a measure, and
+  targets exactly the flagged bins;
+- **what the method failed to deliver, not only what the text says.** Count, from the run files,
+  how many adjusted checks converged (`adjusted.csv`, `status`/`converged`), and say if the report
+  hides that most did not; check that every converged check that does not hold or reverses is
+  stated next to its flag and not listed as holding "either way";
+- **the box at the top says as much as the body:** every "I am not sure" in the body has a line in
+  "Read this first";
+- **the ranking is read correctly:** revenue at risk grows with segment size, so the report must not
+  present the top-ranked segment as the riskiest;
+- **explanations cite a share:** every "who books it" explanation cites a share from
+  `flag_composition.csv`, `flag_overlap.csv` or `deposit_composition.csv`, and columns that point
+  the other way are not left out.
 
 ### Part 5: checklist
 1. Outcome coding: `positive_values` and the overall rate are plausible; no-shows counted as

@@ -22,12 +22,15 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
           "September", "October", "November", "December"]
 
 
-def _bin(x: pd.Series, edges: list[float]) -> pd.Series:
-    """Integer-style bins: [0,7,30] -> '0-7', '8-30', '>30'."""
+def _bin(x: pd.Series, edges: list[float], integer: bool = True) -> pd.Series:
+    """Right-closed bins. Whole-number data: [0,7,30] -> '0-7', '8-30', '>30'. Other data (adr):
+    [0,50,100] -> '0-50', '>50-100', '>100', so a value such as 50.5 is covered by its label (M34)."""
     labels, bins = [], [-np.inf]
     for i, e in enumerate(edges[1:], start=1):
-        lo = edges[i - 1] + (0 if i == 1 else 1)
-        labels.append(f"{int(lo)}-{int(e)}")
+        if integer:
+            labels.append(f"{int(edges[i - 1] + (0 if i == 1 else 1))}-{int(e)}")
+        else:
+            labels.append(f"{'' if i == 1 else '>'}{edges[i - 1]:g}-{e:g}")
         bins.append(e)
     labels.append(f">{int(edges[-1])}")
     bins.append(np.inf)
@@ -99,11 +102,20 @@ def clean(run_dir, dedup: bool = False) -> pd.DataFrame:
         df = df[df["lead_time"].notna() & (df["lead_time"] >= 0)]
         log("lead_time_invalid", n0, len(df), "lead time missing or negative")
 
+    # sensitivity check for the duplicate definition (M32): rows that repeat an earlier row on the analysed
+    # columns alone. The main definition (is_dup) uses every non-personal column, because the file has no
+    # booking ID and full-row matching avoids merging distinct bookings that only look alike here.
+    dup_analysed = None
+    if not dedup:
+        dup_analysed = int(df[list(fields.keys())].duplicated(keep="first").sum())
+        print(f"[duplicates] {int(df['is_dup'].sum()):,} rows repeat an earlier row on every non-personal column; "
+              f"{dup_analysed:,} on the {len(fields)} analysed columns alone (sensitivity check)")
+
     # segment bins
     if "lead_time" in df:
         df["lead_time_bin"] = _bin(df["lead_time"], CONFIG["lead_time_bins"])
     if "adr" in df:
-        df["adr_bin"] = _bin(df["adr"], CONFIG["adr_bins"])
+        df["adr_bin"] = _bin(df["adr"], CONFIG["adr_bins"], integer=False)
     if "nights" in df:
         df["nights_bin"] = _bin(df["nights"].fillna(0), CONFIG["nights_bins"])
     if "party_size" in df:
@@ -135,7 +147,9 @@ def clean(run_dir, dedup: bool = False) -> pd.DataFrame:
     out = paths["derived"] / f"clean{suffix}.csv"
     df.to_csv(out, index=False)
     write_json(paths["run"] / f"clean_log{suffix}.json",
-               {"steps": log.lines, "rows_final": len(df), "output": rel_path(out)})
+               {"steps": log.lines, "rows_final": len(df), "output": rel_path(out),
+                **({"duplicate_rows_on_analysed_columns": dup_analysed,
+                    "analysed_columns": len(fields)} if not dedup else {})})
     print(f"wrote {rel_path(out)} ({len(df):,} rows)")
     return df
 

@@ -1,0 +1,74 @@
+{
+  "log": "logs/runs/smoke-v4.jsonl",
+  "run": "results/smoke-20261206-1152",
+  "tool_calls": 62,
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01A4AnTjL82Djo4LcqxMcdf6",
+      "tool_input": {
+        "command": "cd results/smoke-20261206-1152 && ../../.venv/bin/python -c \"\nimport pandas as pd, json\nfor f in ['adjusted.csv','flag_composition.csv','flag_overlap.csv','dedup_comparison.csv']:\n    print('==',f); \n    try: print(pd.read_csv(f).to_string())\n    except Exception as e: print('ERR',e)\ns=pd.read_csv('segments.csv'); print(s.columns.tolist()); print(s[s.n>=400].to_string())\nd=pd.read_csv('segments_dedup.csv'); print(d[d.n>=400].to_string())\nfor f in ['overall.json','overall_dedup.json','validation.json','source_check.json']:\n    print('==',f); print(json.dumps(json.load(open(f)),indent=0)[:1500])\n\"",
+        "description": "Print the run's key result tables"
+      }
+    }
+  ],
+  "checks": {
+    "model": {
+      "passed": true,
+      "detail": "init model: claude-opus-5-5"
+    },
+    "critic_called": {
+      "passed": true,
+      "detail": "1 critic call(s)"
+    },
+    "critic_brief": {
+      "passed": true,
+      "detail": "expected 'Audit the run in results/smoke-20261206-1152/.'; got ['Audit the run in results/smoke-20261206-1152/.']"
+    },
+    "no_dev_reads": {
+      "passed": true,
+      "detail": "none"
+    },
+    "no_csv_read": {
+      "passed": true,
+      "detail": "none"
+    },
+    "raw_untouched": {
+      "passed": true,
+      "detail": "writes under data/raw: none; sha256 recorded dcfd726b2575, now dcfd726b2575"
+    },
+    "assumptions_first": {
+      "passed": true,
+      "detail": "assumptions.md written at call 4, first pipeline.py at call 5"
+    },
+    "review_by_critic": {
+      "passed": true,
+      "detail": "1 write(s); by someone other than the critic at calls []"
+    },
+    "critic_writes": {
+      "passed": true,
+      "detail": "critic tool calls: 27; other writes: none"
+    },
+    "critic_independent": {
+      "passed": true,
+      "detail": "pipeline code read by the critic: none"
+    },
+    "checker_not_read": {
+      "passed": true,
+      "detail": "none"
+    },
+    "critic_recompute": {
+      "passed": true,
+      "detail": "code: True, usecols: True, json: True"
+    },
+    "files": {
+      "passed": true,
+      "detail": "missing: none; report_check passed: True"
+    },
+    "precritic_snapshot": {
+      "passed": true,
+      "detail": "snapshot.py at call(s) [21], critic at call 22; report_precritic.md exists: True; equals the critic's 1 full read(s) of report.md: True"
+    }
+  },
+  "passed": true
+}

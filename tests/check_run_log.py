@@ -22,6 +22,8 @@ per check, writes <run>/run_log_check.json, and exits 1 if any check fails. Chec
                    critic_recompute.json exists
   files            mapping.json, assumptions.md, report.md, critic_review.md exist, and
                    report_check.json says passed
+  precritic_snapshot  the analyst ran snapshot.py before calling the critic, and report_precritic.md
+                   is exactly the report.md text the critic read (M29)
 """
 from __future__ import annotations
 
@@ -77,6 +79,25 @@ def tool_calls(log: Path) -> tuple[list[dict], list[dict]]:
     for c in calls:
         c["result"] = results.get(c["id"], "")
     return calls, events
+
+
+def _strip_read(result: str) -> str:
+    """The file text from a Read result (cat -n format); ValueError if it is not one full read."""
+    if result.startswith("["):
+        try:
+            result = "".join(b.get("text", "") for b in json.loads(result) if isinstance(b, dict))
+        except json.JSONDecodeError:
+            pass
+    result = re.split(r"\n*<system-reminder>", result)[0]
+    lines = []
+    for line in result.split("\n"):
+        m = re.match(r"^\s*(\d+)\t(.*)$", line, re.S)
+        if not m:
+            raise ValueError(f"unexpected line in Read result: {line[:60]!r}")
+        lines.append((int(m.group(1)), m.group(2)))
+    if [n for n, _ in lines] != list(range(1, len(lines) + 1)):
+        raise ValueError("not a full, contiguous read")
+    return "\n".join(s for _, s in lines)
 
 
 def path_of(call: dict) -> str:
@@ -193,6 +214,25 @@ def check(log: Path, run: Path) -> dict:
     rc = json.loads((run / "report_check.json").read_text()) if (run / "report_check.json").exists() else {}
     put("files", not missing and rc.get("passed") is True,
         f"missing: {missing or 'none'}; report_check passed: {rc.get('passed')}")
+
+    # M29: the report the critic audited is kept, and is what the critic actually read
+    first_critic = min((c["idx"] for c in critic if c["parent"] is None), default=None)
+    snap = [c["idx"] for c in calls if c["parent"] is None and c["name"] == "Bash"
+            and "src/cancel_agent/snapshot.py" in c["input"].get("command", "")]
+    snap_file = run / "report_precritic.md"
+    read_texts = []
+    for c in calls:
+        if c["parent"] in critic_ids and c["name"] == "Read" and path_of(c) == f"{run_rel}/report.md":
+            try:
+                read_texts.append(_strip_read(c["result"]))
+            except ValueError:
+                read_texts.append(None)
+    same = (snap_file.exists() and bool(read_texts)
+            and all(r is not None and r.rstrip("\n") == snap_file.read_text().rstrip("\n") for r in read_texts))
+    put("precritic_snapshot",
+        bool(snap) and first_critic is not None and snap[0] < first_critic and same,
+        f"snapshot.py at call(s) {snap or 'none'}, critic at call {first_critic}; report_precritic.md exists: "
+        f"{snap_file.exists()}; equals the critic's {len(read_texts)} full read(s) of report.md: {same}")
 
     final = next((e for e in reversed(events) if e.get("type") == "result"), {})
     out = {"log": rel(str(log)), "run": run_rel, "tool_calls": len(calls),

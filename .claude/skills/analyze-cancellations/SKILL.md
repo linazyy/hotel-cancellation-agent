@@ -92,9 +92,32 @@ Copy `RUN/report_draft.md` to `RUN/report.md` (Read it, then Write it). Fill eve
 instructions inside each gap, then delete those gap comments. Never change a number in a table.
 Every number you write must appear in the tables or the run's JSON/CSV files.
 - Summary and actions rely mainly on conclusions that hold with and without duplicates; say which
-  depend on keeping them.
-- Actions are tests with a control group (who gets it, who does not, what to measure).
+  depend on keeping them. Never write that they rely *only* on such conclusions unless every one
+  does; name the exceptions (M31).
+- Actions are tests with a control group (who gets it, who does not, what to measure). Target
+  exactly the flagged bins ("1 previous cancellation", not "a previous cancellation" when 2+ is a
+  separate segment), and label a target that depends on keeping duplicates (M31).
+- **Who books a segment:** explain a flag by who books it only with a share shown in
+  `flag_composition.csv`, `flag_overlap.csv` or `deposit_composition.csv`, and cite it. Show the
+  columns that point the other way too (for example customer type next to market segment). Any
+  other reading is "a possible reading, not checked" (M30).
+- **Adjusted check:** if a converged adjusted check does not hold ("holds: no") or reverses, say so
+  in the text next to that flag, and never list that flag as holding "either way": that phrase is
+  about duplicates only (M38). Say how many fits converged.
+- **Ranking:** the rank is money at stake, which grows with size, not how risky a segment is; do not
+  call the top-ranked segment the riskiest (M37).
+- **Money:** every amount of money outside a table carries the currency label on the same line (M33).
+- **Your own uncertainty:** where you write "I am not sure", note it: each one goes into "Read this
+  first" in step 8 (M36).
 - The deposit gap is not evidence that deposits cause cancellations: explain who books each type.
+
+### 6b. Snapshot, right before the critic
+```
+.venv/bin/python src/cancel_agent/snapshot.py RUN
+```
+It copies `report.md` to `report_precritic.md`: the report exactly as the critic will read it, so
+anyone can later check the critic's points against what it saw (M29). Run it once, after the last
+change before step 7. Never edit `report_precritic.md`.
 
 ### 7. Critic
 Call the Agent tool with `subagent_type: critic` and **exactly this prompt, nothing else**:
@@ -126,7 +149,9 @@ Then fill the two remaining gaps:
   issues, write "The critic raised no issues."
 - **Read this first:** one line with how many points the critic raised and how many were accepted
   and fixed, rejected and still uncertain; then one line per still-uncertain point starting with
-  its ID, saying what to check before acting.
+  its ID, saying what to check before acting; then one line per uncertainty of your own (every
+  distinct point where the report says "I am not sure"), starting with `**Not sure:**` and saying
+  what to check (M36). The box is what a busy manager reads: it must not say less than the body.
 - Put `[Uncertain: Cn]` next to every finding, verdict or action a still-uncertain point affects.
 
 ### 9. Check

@@ -685,3 +685,76 @@ def test_draft_with_a_not_testable_hypothesis(pooled_run):
     h1 = [l for l in draft.splitlines() if l.startswith("| H1 |")]
     assert h1 and all(re.search(r"\| \d[\d,]* \| \d+\.\d%", l) for l in h1), h1   # whole bookings, not '389.0'
     assert "| H2 |" in draft and "**not testable**" in draft
+
+
+# ---- agent-v4 (fixes from run A: M29-M38) ----
+
+def test_model_merges_a_separating_control_level():
+    """M35: a control level with 1 booking that never cancels stopped 21 of 23 fits converging. It is
+    merged into the control's most common level, the fit converges, and the merge is listed."""
+    import numpy as np
+    from model import adjusted_ame
+    rng = np.random.default_rng(20595)
+    n = 2000
+    df = pd.DataFrame({
+        "hotel": rng.choice(["A", "B"], n),
+        "distribution_channel": rng.choice(["TA/TO", "Direct"], n, p=[0.8, 0.2]),
+    })
+    df["is_canceled"] = (rng.random(n) < np.where(df["hotel"] == "A", 0.5, 0.3)).astype(int)
+    df.loc[0, ["distribution_channel", "is_canceled"]] = ["Other", 0]      # n 1, 0% cancelled
+    r = adjusted_ame(df, df["hotel"] == "A", "hotel")
+    assert r["converged"]
+    assert "distribution_channel=Other (n 1, 0.0% cancelled) into TA/TO" in r["merged_controls"]
+    assert r["model"].startswith("logit; HC1")
+
+
+def test_adr_labels_cover_every_value():
+    """M34: adr is not a whole number, so labels must cover 50 < adr < 51."""
+    x = pd.Series([0, 50, 50.5, 100, 100.2, 250])
+    assert _bin(x, [0, 50, 100], integer=False).tolist() == ["0-50", "0-50", ">50-100", ">50-100", ">100", ">100"]
+    assert _bin(pd.Series([7, 8]), [0, 7, 30]).tolist() == ["0-7", "8-30"]     # whole numbers unchanged
+
+
+@pytest.mark.parametrize("line, mapping, flagged", [
+    ("(1) 0 special requests, 47.8% cancelled, 11,517,948 at risk; this flag", {}, True),       # run A, C3
+    ("(1) 0 special requests, 11,517,948 at risk (in the file's currency, assumed EUR)", {}, False),
+    ("Booked revenue on cancelled bookings is 16,721,230 EUR.", {"currency": "EUR"}, False),
+    ("Only 1,037 Non Refund bookings remain; compare cancellation and realised revenue.", {}, False),
+    ("| 1 | lead time | 21,533 | 4,419,447 |", {}, False),                                    # tables carry the label
+])
+def test_report_check_money_needs_currency(line, mapping, flagged):
+    from report_check import money_problems
+    assert bool(money_problems(line, mapping)) == flagged
+
+
+def test_report_check_not_sure_must_reach_read_this_first():
+    """M36: the body's 'I am not sure' must have a line in the box at the top."""
+    from report_check import not_sure_problems
+    body = "## Read this first\n\nThe critic raised 0 points.\n\n## Summary\n\nI am not sure the label means it.\n"
+    assert not_sure_problems(body, body)
+    ok = body.replace("raised 0 points.", "raised 0 points.\n\n**Not sure:** what the label means.")
+    assert not not_sure_problems(ok, ok)
+
+
+def test_snapshot_is_taken_once(run_dir):
+    """M29: the snapshot keeps the report the critic read and refuses to be overwritten."""
+    from snapshot import snapshot
+    run_dir.mkdir(parents=True)
+    (run_dir / "report.md").write_text("before the critic\n")
+    snapshot(run_dir)
+    (run_dir / "report.md").write_text("after the fixes\n")
+    with pytest.raises(SystemExit):
+        snapshot(run_dir)
+    assert (run_dir / "report_precritic.md").read_text() == "before the critic\n"
+
+
+def test_check_run_log_strips_a_full_read():
+    from check_run_log import _strip_read
+    assert _strip_read("     1\tline one\n     2\tline two") == "line one\nline two"
+    with pytest.raises(ValueError):
+        _strip_read("     5\tpart of a file")
+
+
+def test_adjusted_cell_for_a_fit_that_did_not_converge():
+    r = {"status": "did not converge", "holds_when_adjusted": "not estimable (model did not converge)"}
+    assert draft_report.adjusted_cell(r) == "not estimable (model did not converge)"

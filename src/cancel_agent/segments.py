@@ -150,6 +150,8 @@ def segments(run_dir, dedup: bool = False) -> pd.DataFrame:
         "overall_ci_high": hi, "revenue_at_risk": revenue_at_risk(df),
         "duplicate_rows": int(df["is_dup"].sum()) if "is_dup" in df else None,
         "duplicate_share": float(df["is_dup"].mean()) if "is_dup" in df else None,
+        # M32: the same count on the analysed columns only, as a sensitivity check (from clean_log.json)
+        "duplicate_rows_on_analysed_columns": _dup_analysed(paths["run"]) if not dedup else None,
         "segments_tested": int(len(seg)),
         "segments_high_risk": int((seg["verdict"] == "high-risk").sum()),
         "segments_low_risk": int((seg["verdict"] == "low-risk").sum()),
@@ -168,8 +170,54 @@ def segments(run_dir, dedup: bool = False) -> pd.DataFrame:
 
     if not dedup:
         _deposit_composition(df, paths["run"])
+        _flag_composition(df, seg, paths["run"])
         _figure(seg, overall, paths["run"])
     return seg
+
+
+def _dup_analysed(run):
+    log = run / "clean_log.json"
+    if not log.exists():
+        return None
+    return __import__("json").loads(log.read_text()).get("duplicate_rows_on_analysed_columns")
+
+
+COMPOSITION_FEATURES = ("market_segment", "distribution_channel", "customer_type", "deposit_type")
+
+
+def _flag_composition(df: pd.DataFrame, seg: pd.DataFrame, run) -> None:
+    """Who books each flagged segment, and how far the high-risk segments overlap (M30), so that any
+    explanation of a flag can cite a run file instead of a guess.
+
+    flag_composition.csv: per high-risk or low-risk segment, its most common market segment, channel,
+        customer type and deposit type (with shares) and median lead time.
+    flag_overlap.csv: per ordered pair of high-risk segments (A, B), the share of A's bookings that are
+        also in B.
+    """
+    flagged = seg[seg["verdict"].isin(["high-risk", "low-risk"])]
+    masks, comp = {}, []
+    for _, s in flagged.iterrows():
+        label = f"{s['characteristic']} = {s['level']}"
+        m = df[s["characteristic"]].astype(str) == str(s["level"])
+        g = df[m]
+        r = {"segment": label, "verdict": s["verdict"], "n": len(g), "rate": g["is_canceled"].mean()}
+        if "lead_time" in g:
+            r["median_lead_time_days"] = g["lead_time"].median()
+        for feat in COMPOSITION_FEATURES:
+            if feat in g and feat != s["characteristic"]:
+                top = g[feat].astype(str).value_counts(normalize=True)
+                r[f"top_{feat}"], r[f"top_{feat}_share"] = top.index[0], top.iloc[0]
+        comp.append(r)
+        if s["verdict"] == "high-risk":
+            masks[label] = m
+    # always a header, even with nothing flagged, so readers never get an empty file (as M23)
+    (pd.DataFrame(comp) if comp else pd.DataFrame(columns=["segment", "verdict", "n", "rate"])).to_csv(
+        run / "flag_composition.csv", index=False)
+    pairs = [{"segment_a": a, "segment_b": b, "n_a": int(ma.sum()),
+              "share_of_a_in_b": float((ma & mb).sum() / ma.sum())}
+             for a, ma in masks.items() for b, mb in masks.items() if a != b and a.split(" = ")[0] != b.split(" = ")[0]]
+    pd.DataFrame(pairs, columns=["segment_a", "segment_b", "n_a", "share_of_a_in_b"]).to_csv(
+        run / "flag_overlap.csv", index=False)
 
 
 def _deposit_composition(df: pd.DataFrame, run) -> None:

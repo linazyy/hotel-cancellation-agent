@@ -26,7 +26,7 @@ CONFIG = {
     "adr_max": 5000.0,              # rows with adr above this are dropped as data errors (file's currency)
     "rare_level_min_n": 100,        # categorical levels smaller than this are pooled into "Other"
     "lead_time_bins": [0, 7, 30, 90, 180, 365],   # -> 0-7, 8-30, 31-90, 91-180, 181-365, >365
-    "adr_bins": [0, 50, 100, 150, 200],           # -> 0-50, 51-100, 101-150, 151-200, >200 (file's currency)
+    "adr_bins": [0, 50, 100, 150, 200],           # -> 0-50, >50-100, >100-150, >150-200, >200 (file's currency; M34)
     "nights_bins": [0, 2, 4, 7],                  # -> 0-2, 3-4, 5-7, >7
     "seed": 20595,
 }

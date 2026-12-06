@@ -1,0 +1,2 @@
+segment,verdict,n,rate,median_lead_time_days,top_market_segment,top_market_segment_share,top_distribution_channel,top_distribution_channel_share,top_customer_type,top_customer_type_share
+deposit_type = No Deposit,low-risk,430,0.27209302325581397,66.0,Online TA,0.5488372093023256,TA/TO,0.7767441860465116,Transient,0.7325581395348837

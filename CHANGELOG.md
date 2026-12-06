@@ -2,6 +2,29 @@
 
 Each version of the agent gets an entry and a git tag. Mistakes are described in [mistakes.md](mistakes.md).
 
+## agent-v4 (fixes from run A)
+Each change fixes a mistake found in run A (`results/hotels-20261206-0938/`) by Lina, the critics or the separate-session audit (mistakes.md, M29–M38). Scope chosen by Lina: the "must" and "should" fixes. M25–M27 stay open as known limits.
+
+**What the manager reads**
+- **M35, adjusted check:** a control level with fewer than 100 bookings, or with an outcome that never varies, is merged into its characteristic's most common level, in the model only, and listed in `adjusted.csv` (`merged_controls`). In run A, one pooled "Other" channel with 1 booking, not cancelled, kept 21 of 23 fits from converging. On `hotels.csv` the tools now converge for 23 of 23, with only that level merged. `status` now says "did not converge" instead of "ok", and the report gives the number of fits that converged. `plan.md` method item 5 and analysis choice 16, with Lina's approval.
+- **M36, "Read this first":** it lists the analyst's own uncertainty (a `**Not sure:**` line for each distinct "I am not sure"). `report_check` fails if the body says "not sure" and the box has no such line.
+- **M37, ranking:** the draft says, under the high-risk table, that the rank is money at stake, which grows with size, not how risky a segment is. `plan.md` method item 4.
+- **M38 and M31, robustness and actions:** flags whose converged adjusted check does not hold, or reverses, are named in the draft's text. The skill says never to list them as holding "either way", to name the exceptions instead of claiming the actions rely only on robust flags, and to target exactly the flagged bins.
+- **M30, who books a segment:** new `flag_composition.csv` (top market segment, channel, customer type and deposit type for each flagged segment) and `flag_overlap.csv` (how far the high-risk segments overlap). Both are shown in the draft. The skill allows an explanation only with a share from these files. The deposit table shows customer type again.
+- **M29, the critic's input:** new `snapshot.py`, which the skill runs right before the critic. It copies `report.md` to `report_precritic.md` and refuses to overwrite it. New `check_run_log.py` check `precritic_snapshot` (now 14 checks): the snapshot was taken before the critic call and equals what the critic read.
+- **Critic:** `critic.md` part 4 now also checks what the method failed to deliver (how many fits converged; adjusted checks that do not hold), that "Read this first" says as much as the body, how the ranking is read, and that explanations cite a share. These are the gaps behind M35–M38, which no critic in run A raised.
+
+**Traceability**
+- **M32, duplicates:** the definition is unchanged (the whole non-personal row; Lina's decision). The count on the analysed columns alone is written to `clean_log.json` and `overall.json` (`duplicate_rows_on_analysed_columns`) and stated in the report as a sensitivity check. On `hotels.csv` it is 37,181, against 31,980; this matches the audit of record's own count.
+- **M33, model and currency:** `adjusted.csv` has a `model` column (logit, HC1, AME). `report_check` fails if a line outside a table gives an amount of money without the currency label.
+- **M34, adr labels:** `0-50`, `>50-100`, `>100-150`, `>150-200`, `>200`, so that 50 < adr < 51 is covered. Counts are unchanged.
+
+Tests: 163 passed (152 in agent-v3, plus 11 for M29, M33–M36 and M38).
+
+**Smoke test** (`data/derived/variants/smoke.csv`; log `logs/runs/smoke-v4.jsonl`, run `results/smoke-20261206-1152/`; 6 minutes, $2.13): all 14 `check_run_log.py` checks passed, including the new `precritic_snapshot`: `snapshot.py` ran at call 21, the critic at call 22, and `report_precritic.md` equals what the critic read. `report_check` passed. "Read this first" has two `**Not sure:**` lines (M36). The one adjusted check (No Deposit, low-risk) **did not converge** even after the merge, and the report says "0 of 1 fits converged". The cause is the segment itself: the 69 bookings outside No Deposit are 68 Non Refund, all cancelled, and 1 Refundable, so the indicator almost separates the outcome, which merging control levels cannot fix. On 500 rows the 100-booking threshold also merges most control levels. This is the honest fallback Lina asked for: the count is reported, not hidden. One permission denial: the analyst tried an inline `python -c` command, which is not allowed, and went on without it. The critic raised 4 points: 4 accepted and fixed, 0 rejected, 0 still uncertain. Home paths were replaced by `~` in the log and `run_log_check.json` (M25).
+
+**Still open, as known limits:** M25 (`run_log_check.json` copies denied commands with full paths), M26 (where the adjusted-check sentence and figure go in the draft), M27 ("Checks passed" before `report_check` has run).
+
 ## agent-v3 (fixes from the agent-v2 smoke test)
 Each change fixes a mistake found in the `smoke-v2` run (M21, M22) or by the new tests written for them (M23, M24).
 

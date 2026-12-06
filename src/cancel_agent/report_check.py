@@ -13,7 +13,10 @@ Fails (exit 1) if:
      starting "Accepted and fixed", "Rejected" or "Still uncertain"; no invented IDs; the fixed
      disclaimer sentence; every still-uncertain ID named in "Read this first" and labelled
      [Uncertain: Cn] next to a finding elsewhere in the report;
-  5. an <!-- ANALYST --> placeholder is left.
+  5. an <!-- ANALYST --> placeholder is left;
+  6. a line outside a table gives revenue (a number of 1,000 or more on a line about revenue or money at risk)
+     without the currency label on the same line (M33);
+  7. the body says "not sure" but "Read this first" has no line starting "**Not sure:**" (M36).
 Numbers in "Read this first" and "Critic review" may also come from the critic's files
 (critic_review.md, critic_recompute.json); everywhere else only from the pipeline's files.
 Writes <run_dir>/report_check.json.
@@ -28,12 +31,13 @@ sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
 from common import run_paths, unused_columns, write_json  # noqa: E402
 from contract import BUSINESS_QUESTION  # noqa: E402
 from draft_report import (CRITIC_DISCLAIMER, CRITIC_HEADING, CRITIC_RESPONSES,  # noqa: E402
-                          OTHER_COLUMNS_HEADING, READ_FIRST_HEADING)
+                          NOT_SURE_PREFIX, OTHER_COLUMNS_HEADING, READ_FIRST_HEADING)
 
 # files written by the pipeline (not by the language model) are the only trusted sources
 PIPELINE_FILES = ["overall.json", "overall_dedup.json", "segments.csv", "segments_dedup.csv",
                   "hypotheses.csv", "hypotheses_dedup.csv", "adjusted.csv", "dedup_comparison.csv",
-                  "deposit_composition.csv", "clean_log.json", "clean_log_dedup.json",
+                  "deposit_composition.csv", "flag_composition.csv", "flag_overlap.csv",
+                  "clean_log.json", "clean_log_dedup.json",
                   "validation.json", "source_check.json", "config.json", "mapping.json"]
 # written by the critic: trusted only inside the two sections that report on the critic
 CRITIC_FILES = ["critic_review.md", "critic_recompute.json"]
@@ -126,6 +130,46 @@ def critic_problems(run, text: str) -> list[str]:
     return probs
 
 
+MONEY_LINE = re.compile(r"revenue|at risk|at stake", re.IGNORECASE)
+BIG_NUMBER = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,])")
+
+
+def money_problems(body: str, mapping: dict) -> list[str]:
+    """Lines outside tables that give an amount of revenue without the currency label (M33). A table carries
+    the label in its header; elsewhere every such line must say it."""
+    code = (mapping.get("currency") or "").strip()
+    probs = []
+    for i, line in enumerate(body.splitlines(), start=1):
+        s = line.strip()
+        if not s or s.startswith("|") or s.startswith("#") or not MONEY_LINE.search(s):
+            continue
+        if (code and code in s) or "currency" in s.lower():
+            continue
+        # an amount counts as money only with money words right next to it ("16,721,230 at risk",
+        # "revenue ... is 16,721,230"), so counts of bookings on the same line are not flagged
+        for m in BIG_NUMBER.finditer(s):
+            near = s[max(0, m.start() - 45):m.end() + 15]
+            if MONEY_LINE.search(near):
+                probs.append(f"line {i}: an amount of money without the currency label: {m.group(0)} in "
+                             f"'{near.strip()}'")
+                break
+    return probs
+
+
+def not_sure_problems(text: str, body: str) -> list[str]:
+    """The analyst's own uncertainty must reach the box at the top (M36)."""
+    first = section(text, READ_FIRST_HEADING) or ""
+    rest = body
+    for h in CRITIC_SECTIONS:
+        if (sec := section(body, h)) is not None:
+            rest = rest.replace(sec, "")
+    n = len(re.findall(r"\bnot sure\b", rest, flags=re.IGNORECASE))
+    if n and NOT_SURE_PREFIX not in first:
+        return [f"the report says 'not sure' {n} time(s) but '{READ_FIRST_HEADING}' has no line starting "
+                f"'{NOT_SURE_PREFIX}'"]
+    return []
+
+
 def sentences(text: str) -> list[tuple[int, str]]:
     out = []
     for i, line in enumerate(text.splitlines(), start=1):
@@ -180,6 +224,9 @@ def report_check(run_dir) -> dict:
             structure.append(f"'{OTHER_COLUMNS_HEADING}' does not list unused column(s): {missing}")
     if "<!-- ANALYST" in text:
         structure.append("an <!-- ANALYST --> placeholder is still in the report")
+    mapping = json.loads((run / "mapping.json").read_text()) if (run / "mapping.json").exists() else {}
+    structure += money_problems(body, mapping)
+    structure += not_sure_problems(text, body)
 
     critic = critic_problems(run, text)
     result = {"numbers_checked": sum(1 for _ in NUM.finditer(body)), "untraceable_numbers": untraceable,
