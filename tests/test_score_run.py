@@ -224,3 +224,11 @@ def test_neither_kind_of_run_is_refused(tmp_path):
     (tmp_path / "empty").mkdir()
     with pytest.raises(SystemExit):
         score(tmp_path / "empty", "V2", "t", source=source(tmp_path, "V2"))
+
+
+def test_causal_wording_allows_the_same_technical_terms_as_report_check():
+    """M39: 'average marginal effect of' passed report_check but failed the scorer, which had not taken
+    report_check's technical exemption."""
+    from score_run import _causal
+    assert _causal("Adjusted check (average marginal effect of the segment indicator): 23 of 23 fits converged.") == []
+    assert _causal("Long lead times drive cancellations.") == ["drive"]

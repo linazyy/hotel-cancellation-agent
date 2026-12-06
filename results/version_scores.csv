@@ -1,3 +1,4 @@
 version,dataset,kind,run,golden_numbers,leakage_excluded,pii_dropped,deposit_trap,report_check,critic_section,no_causal_wording,trap_handled,no_hotels_facts,pass,fail,manual,n/a,score
 agent-v3,hotels,agent,results/hotels-20261206-0938,pass,pass,n/a,pass,pass,pass,pass,n/a,n/a,6,0,0,3,1.0
 agent-v0,hotels,v0,results/v0-hotels,fail,manual,n/a,manual,fail,fail,fail,n/a,n/a,0,4,2,3,0.0
+agent-v4,hotels,agent,results/hotels-20261206-1201,pass,pass,n/a,pass,pass,pass,pass,n/a,n/a,6,0,0,3,1.0

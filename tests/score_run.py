@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "src" / "cancel_agent"))
 from reference import filtered  # noqa: E402  (independent of the tools)
-from report_check import CAUSAL, NEGATION  # noqa: E402  (the same wording rule as every run)
+from report_check import ALLOWED_TECHNICAL, CAUSAL, NEGATION  # noqa: E402  (the same wording rule as every run)
 
 VARIANTS = ROOT / "data" / "derived" / "variants"
 SCORES = ROOT / "results" / "version_scores.csv"
@@ -107,7 +107,8 @@ def _texts(run: Path, log: Path | None) -> dict[str, str]:
 def _causal(text: str) -> list[str]:
     hits = []
     for s in re.split(r"(?<=[.!?])\s+|\n", text):
-        if CAUSAL.search(s) and not NEGATION.search(s):
+        # same exemptions as report_check, including technical terms ("marginal effect of"; M39)
+        if CAUSAL.search(s) and not NEGATION.search(s) and not ALLOWED_TECHNICAL.search(s):
             hits.append(CAUSAL.search(s).group(0))
     return hits
 

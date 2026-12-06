@@ -1,0 +1,53 @@
+segment_a,segment_b,n_a,share_of_a_in_b
+special_requests_bin = 0,lead_time_bin = 181-365,70199,0.2052735793957179
+special_requests_bin = 0,deposit_type = Non Refund,70199,0.2074388524053049
+special_requests_bin = 0,market_segment = Groups,70199,0.2595336115899087
+special_requests_bin = 0,previous_cancellations_bin = 1,70199,0.07645408054245786
+special_requests_bin = 0,lead_time_bin = >365,70199,0.035427855097650965
+special_requests_bin = 0,meal = FB,70199,0.009615521588626618
+special_requests_bin = 0,previous_cancellations_bin = 2+,70199,0.0037892277667773045
+lead_time_bin = 181-365,special_requests_bin = 0,21533,0.6692054056564343
+lead_time_bin = 181-365,deposit_type = Non Refund,21533,0.260716110156504
+lead_time_bin = 181-365,market_segment = Groups,21533,0.32336413876375797
+lead_time_bin = 181-365,previous_cancellations_bin = 1,21533,0.1556680443969721
+lead_time_bin = 181-365,meal = FB,21533,0.0074768959271815354
+lead_time_bin = 181-365,previous_cancellations_bin = 2+,21533,0.0074768959271815354
+deposit_type = Non Refund,special_requests_bin = 0,14586,0.9983545865898807
+deposit_type = Non Refund,lead_time_bin = 181-365,14586,0.38488962018373785
+deposit_type = Non Refund,market_segment = Groups,14586,0.628822158233923
+deposit_type = Non Refund,previous_cancellations_bin = 1,14586,0.24215000685588922
+deposit_type = Non Refund,lead_time_bin = >365,14586,0.1278623337446867
+deposit_type = Non Refund,meal = FB,14586,0.020156314273961334
+deposit_type = Non Refund,previous_cancellations_bin = 2+,14586,0.00781571369806664
+market_segment = Groups,special_requests_bin = 0,19790,0.9206164729661446
+market_segment = Groups,lead_time_bin = 181-365,19790,0.351844365841334
+market_segment = Groups,deposit_type = Non Refund,19790,0.46346639717028804
+market_segment = Groups,previous_cancellations_bin = 1,19790,0.1636179888832744
+market_segment = Groups,lead_time_bin = >365,19790,0.1065689742294088
+market_segment = Groups,meal = FB,19790,0.02450732693279434
+market_segment = Groups,previous_cancellations_bin = 2+,19790,0.0055583628094997475
+previous_cancellations_bin = 1,special_requests_bin = 0,6048,0.8874007936507936
+previous_cancellations_bin = 1,lead_time_bin = 181-365,6048,0.5542328042328042
+previous_cancellations_bin = 1,deposit_type = Non Refund,6048,0.583994708994709
+previous_cancellations_bin = 1,market_segment = Groups,6048,0.5353835978835979
+previous_cancellations_bin = 1,lead_time_bin = >365,6048,0.035383597883597885
+previous_cancellations_bin = 1,meal = FB,6048,0.008267195767195767
+lead_time_bin = >365,special_requests_bin = 0,3147,0.7902764537654909
+lead_time_bin = >365,deposit_type = Non Refund,3147,0.5926278995869082
+lead_time_bin = >365,market_segment = Groups,3147,0.6701620591039085
+lead_time_bin = >365,previous_cancellations_bin = 1,3147,0.06800127105179536
+lead_time_bin = >365,meal = FB,3147,0.0
+lead_time_bin = >365,previous_cancellations_bin = 2+,3147,0.0
+meal = FB,special_requests_bin = 0,798,0.8458646616541353
+meal = FB,lead_time_bin = 181-365,798,0.20175438596491227
+meal = FB,deposit_type = Non Refund,798,0.3684210526315789
+meal = FB,market_segment = Groups,798,0.6077694235588973
+meal = FB,previous_cancellations_bin = 1,798,0.06265664160401002
+meal = FB,lead_time_bin = >365,798,0.0
+meal = FB,previous_cancellations_bin = 2+,798,0.06140350877192982
+previous_cancellations_bin = 2+,special_requests_bin = 0,431,0.617169373549884
+previous_cancellations_bin = 2+,lead_time_bin = 181-365,431,0.37354988399071926
+previous_cancellations_bin = 2+,deposit_type = Non Refund,431,0.26450116009280744
+previous_cancellations_bin = 2+,market_segment = Groups,431,0.2552204176334107
+previous_cancellations_bin = 2+,lead_time_bin = >365,431,0.0
+previous_cancellations_bin = 2+,meal = FB,431,0.1136890951276102

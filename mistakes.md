@@ -156,6 +156,20 @@ Four were found by Lina and none by a critic: M29, M35, M36 and M37.
 | M37 | Ranking by revenue at risk favours large segments, unstated | Lina | agent-v4 |
 | M38 | Corporate channel listed as holding "either way" though the adjusted check does not hold | extra audit C8 (on the final report) | agent-v4 |
 
+**Run A on agent-v4** (`agents/run_headless.sh data/raw/hotels.csv hotels-v4`; run folder `results/hotels-20261206-1201/`; log `logs/runs/hotels-v4.jsonl`, with home paths replaced by `~`; 11 minutes, $2.91). This is the final hotel run, after the fixes for M29–M38.
+- **Log:** all 14 `check_run_log.py` checks passed, including `precritic_snapshot` (`snapshot.py` at call 16, the critic at call 17). The kept `report_precritic.md` equals what the critic read.
+- **One permission denial:** the analyst tried an inline `python -c` command, which is not allowed, and went on without it.
+- **`report_check`:** passed (710 numbers checked). The raw file's SHA-256 is unchanged.
+- **The same numbers as v3:** all 68 segments have the same n, cancellations, rate and verdict as the v3 run (adr labels renamed, M34). Rows, cancellations, overall rate, revenue at risk, duplicates and the theory verdict are unchanged, and nothing differs from `tests/reference.py`. So Lina's Excel check applies to v4 too.
+- **What changed:** the adjusted check converged for 23 of 23 segments, against 2 of 23 in v3 (`adjusted.csv`; one control level merged: the "Other" channel, 1 booking). 21 flags hold once the other characteristics are held equal. Corporate channel does not (+1.2 pp, CI includes 0). Complementary reverses (+13.6 pp, against −24.8 pp vs overall). The report names both in its text. The duplicate count on the analysed columns, 37,181, is in `overall.json`.
+- **The report:**
+  - "Read this first" lists 3 `**Not sure:**` points and 1 still-uncertain critic point (C7, the duplicate definition);
+  - the summary says the ranking is money at stake;
+  - the first action targets lead time 181–365, a flag that holds either way.
+- **Built-in critic:** 11 points, 10 accepted and fixed, 0 rejected, 1 still uncertain.
+- **Score:** `tests/score_run.py` gives 6 pass, 0 fail, 3 n/a, after fixing a scorer bug (M39).
+
+
 ### 1.9 The critic, judged by a person
 
 **Three audits of run A.**
@@ -276,6 +290,7 @@ Every mistake the agent makes goes here as soon as it is found: during developme
 | M36 | 2026-12-06 | Run A (agent-v3), final `report.md` "Read this first" (L9) and L15, L99, L154, L190 | E4 | "Read this first" says "0 still uncertain", but the body says "I am not sure" 4 times: how much of each flag holds when adjusted (L15, L99, L190) and what the Non Refund label means (L154). The box counts only critic points, so a manager reading only the box would miss the analyst's own uncertainty. | Lina (she counted 3; the file has 4). Missed by all three critics | None on numbers; the summary understates uncertainty | Fixed in agent-v4 | Done in agent-v4: the box also lists the analyst's own "I am not sure" points, and `report_check` fails if the body has one that the box does not list |
 | M37 | 2026-12-06 | Run A (agent-v3), report "High-risk segments, ranked by revenue at risk" (L84); `plan.md` method item 4 | E2 | Ranking by revenue at risk favours large segments, and the report does not say so. Rank 1 is 0 special requests (70,199 bookings, +10.7 pp, just over the threshold). It ranks above Non Refund (+62.3 pp) and 1 previous cancellation (+57.4 pp) because of its size. A manager could read the rank as "riskiest". | Lina. Missed by all three critics | None on numbers; the ranking's meaning is not stated | Fixed in agent-v4 | Done in agent-v4: the report says the ranking measures money at stake, not how risky a segment is, and also shows each segment's rate gap next to its rank |
 | M38 | 2026-12-06 | Run A (agent-v3), final `report.md` L119, L186 | E4 | One of the only two adjusted checks that converged, for the Corporate distribution channel, does not hold (+1.2 pp [−0.8, +3.2]; `adjusted.csv`). The table cell says so (L119), but the text never mentions it, and L186 lists "Corporate segment and channel" among the flags that hold "either way". "Either way" refers only to duplicates, but it reads as robust. | Extra audit C8 (on the final report); "holds" (Lina). Missed by the built-in critic and the audit of record | None on numbers; one low-risk flag presented as more robust than the files show | Fixed in agent-v4 | Done in agent-v4: the skill says that any converged adjusted check that does not hold is stated in the text next to the flag |
+| M39 | 2026-12-06 | Run A on agent-v4 (`results/hotels-20261206-1201/`), `tests/score_run.py` | E2 | The scorer failed the v4 report on causal wording for "average marginal effect of the segment indicator", the `model` text added in agent-v4 (M33). `report_check` passed the same report, because it exempts technical terms (`ALLOWED_TECHNICAL`, "marginal effect of"). The scorer's docstring says it uses report_check's rule, but it imported only `CAUSAL` and `NEGATION`, not the exemption. | Claude, checking why the v4 score was 5 of 6 when `report_check` passed | Score only: agent-v4 on hotels 0.833 instead of 1.0. No report or results number | The scorer now applies the same exemption. The v4 row in `results/version_scores.csv` was re-scored (6 pass, 0 fail). v0 is unchanged (0.0; its phrases "cause" and "drive" are real) | Test `test_causal_wording_allows_the_same_technical_terms_as_report_check` |
 
 ## 3. Analysis — TODO
 
