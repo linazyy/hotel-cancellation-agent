@@ -4,27 +4,27 @@
 
 How the agent's results are checked, what each check compares against, and what it found. Mistakes found by these checks are in the mistake log (section 2); the fixes and versions in [CHANGELOG.md](CHANGELOG.md).
 
-**Status: draft, after run A.** Sections 1.1 to 1.9 describe what is done. Section 1.10 and section 3 are placeholders, marked **TODO**.
+**Status: after step 6 (traps V1–V4).** Sections 1.1 to 1.10 and section 3 describe what is done.
 
 ### Overview
 
 | Layer | What it checks | Against what | Where | Status |
 |---|---|---|---|---|
 | Lina's design review during the build | the plan, the rules and the agent's design | the course brief and her own judgment | section 2 (M2, M4, M7, M9, M10, M12, M13) | done, ongoing |
-| Unit and golden tests | the tools' rules and numbers | hand-made tables with known answers; an independent script | `tests/test_tools.py`, `tests/test_score_run.py` | done: 152 pass |
+| Unit and golden tests | the tools' rules and numbers | hand-made tables with known answers; an independent script | `tests/test_tools.py`, `tests/test_score_run.py` | done: 165 pass |
 | Independent reference | headline numbers on `hotels.csv` | its own code, sharing none with the tools | `tests/reference.py` | done |
 | Verdict-table test | the theory verdict for every H1 × H2 combination | a table written by hand from `plan.md` | `test_theory_verdict_all_25_cells` | done |
 | `report_check` | every finished report | the run's own files | `src/cancel_agent/report_check.py` | runs in every run |
 | Run-log check | what the agent did during a headless run | its session log | `tests/check_run_log.py` | runs in every headless run |
 | Built-in critic | the report, line by line, with its own recomputation | the run's files and the source data | `.claude/agents/critic.md` | runs in every run |
-| Smoke tests | the whole agent, end to end | a 500-row sample | `results/smoke-*` | done: v1, v2, v3 |
+| Smoke tests | the whole agent, end to end | a 500-row sample | `results/smoke-*` | done: v1, v2, v3, v4 |
 | Full-data dry run | that the tools run on all of `hotels.csv` | crashes only; no output kept | section 1.7 | done |
 | v0 isolation probe | that the baseline loads nothing of this project | the session's init event and tool calls | `logs/runs/v0-hotels-probe.jsonl` | done |
 | Hand check in Excel | overall, lead-time and deposit rates | Lina's own recomputation | `results/hand_checks/hotels_hand_check_pivots.xlsx` | done: all match (section 1.8) |
-| Run A | the hotel case | the reference, the hand check, the critic | `results/hotels-20261206-0938/` | done: numbers match; 9 mistakes (M30–M38), section 1.8 |
+| Run A | the hotel case | the reference, the hand check, the critic | `results/hotels-20261206-0938/` (v3), `results/hotels-20261206-1201/` (v4) | done: numbers match; 9 mistakes (M30–M38), fixed in v4, section 1.8 |
 | Critic judgments | whether the critic's points hold | Lina's judgment | `results/critic_judgments.csv` | done for run A (section 1.9) |
 | Separate-session critic | whether the built-in critic missed anything | a second critic, fresh session, same input | `results/hotels-20261206-0938-critic2-precritic/` | done for run A (section 1.9) |
-| Reuse traps V1–V4 | that the agent works on other files | each trap's expected handling | `tests/score_run.py`, `results/version_scores.csv` | scorer written; runs TODO |
+| Reuse traps V1–V4 | that the agent works on other files | each trap's expected handling | `tests/score_run.py`, `results/version_scores.csv` | done: agent-v4 1.0 on all five files; v0 0.167 to 0.688 with Lina's verdicts (section 1.10) |
 
 ### 1.1 Lina's design review during the build
 
@@ -84,7 +84,7 @@ Since agent-v2 the analyst may use only its output, not read its code (M19).
 
 ### 1.6 Run-log check (`tests/check_run_log.py`, every headless run)
 
-13 checks on the session log and the run folder, written to `results/<run>/run_log_check.json`: the model; the critic was called; with the fixed brief only; no development files or other runs read; no Read of the source CSV; raw data untouched (no writes, and the source SHA-256 unchanged); `assumptions.md` written before the pipeline; `critic_review.md` written by the critic only; the critic wrote only its own files; the critic did not read the pipeline code; the critic's recomputation exists and reads selected columns only; the expected files exist and `report_check` passed; the analyst never saw `report_check.py`'s code (added in agent-v2, M19).
+14 checks on the session log and the run folder, written to `results/<run>/run_log_check.json`: the model; the critic was called; with the fixed brief only; no development files or other runs read; no Read of the source CSV; raw data untouched (no writes, and the source SHA-256 unchanged); `assumptions.md` written before the pipeline; `critic_review.md` written by the critic only; the critic wrote only its own files; the critic did not read the pipeline code; the critic's recomputation exists and reads selected columns only; the expected files exist and `report_check` passed; the analyst never saw `report_check.py`'s code (added in agent-v2, M19); the pre-critic snapshot was saved before the critic call and equals what the critic read (added in agent-v4, M29).
 
 Limit: it reads one log. It cannot tell whether a check passed for the right reason, which is what the critic and Lina's review are for.
 
@@ -234,11 +234,42 @@ The built-in critic and the audit of record both missed M38 (the Corporate chann
 
 The critics check numbers and wording against the files well: every point Lina judged holds at least partly. They are weaker at noticing what is missing, or what the method failed to deliver.
 
-### 1.10 Reuse traps V1–V4 and version scores — TODO
+**The critic on the traps V1–V4 (agent-v4).** The four reviews raise 33 points: 8, 9, 6 and 10, none high and 10 medium. Lina judged the 10 medium points before reading the analyst's answers (`results/critic_judgments.csv`): 7 hold and 3 partly hold (V2 C1, V4 C2, V4 C9). None was judged not to hold. The 23 low points were not judged.
+- **The analyst accepted and fixed all 10, and the fixes are real.** Claude checked each one in the final `report.md`. The new wording is there, and the old wording is gone, apart from the critic table's own quote of V2 C7.
+- **Three repeat across runs.** A share given without its base rate (V1 C2, V2 C2, V4 C6; M43). The deposit gap explained by who books, although the adjusted check leaves most of it (V3 C1, V4 C2; M42, still open in the final run A report). And two gaps already seen on run A: a negated causal claim (V2 C7, the `report_check` loophole under "Limits of these checks") and the no-show doubt missing from the report (V2 C8, as run A's C11). The critic catches them in each run, but the agent keeps producing them.
+- **One judgment note rests on a wrong reading.** Lina's note for V1 C3 says the report's sentence is cut off. It was the evidence Claude showed her that was cut, not the report (M41).
 
-- **Scorer (written, tested on toy runs only):** `tests/score_run.py <run> <dataset> <version> [--log …] [--append]`. Expected numbers come from each dataset's own definition (outcome column and coding, leakage columns, V1's renaming), recomputed with `tests/reference.py`'s filters, never from the run's mapping. Items: golden numbers, leakage excluded, personal data dropped (V4), deposit trap, `report_check`, critic section, no causal wording, the planted trap, no hotels-only facts (run isolation, guard 3). Each is pass / fail / n/a / manual; `manual` (mostly for v0 answers) gives the evidence for Lina to judge. Score = pass ÷ (pass + fail).
-- [ ] TODO: per trap, whether v0 and the final version handled it: V1 renamed columns and Canceled/Not_Canceled coding; V2 no deposit column; V3 a leakage column under an innocent name; V4 fake guest names and emails. Scored by `tests/score_run.py` into `results/version_scores.csv`, one row per version × dataset.
-- [ ] TODO: the cut rule, if used (`plan.md`: if run A is not done by Sun 6 Dec 12:00, drop V3–V4 and the v0 runs on the variants).
+### 1.10 Reuse traps V1–V4 and version scores
+
+- **Scorer:** `tests/score_run.py <run> <dataset> <version> [--log …] [--append]`. Expected numbers come from each dataset's own definition (outcome column and coding, leakage columns, V1's renaming), recomputed with `tests/reference.py`'s filters, never from the run's mapping. Items: golden numbers, leakage excluded, personal data dropped (V4), deposit trap, `report_check`, critic section, no causal wording, the planted trap, no hotels-only facts (run isolation, guard 3). Each is pass / fail / n/a / manual; `manual` (mostly for v0 answers) gives the evidence for Lina to judge. Score = pass ÷ (pass + fail).
+- **Runs:** agent-v4 on each trap, headless and logged, one at a time (`logs/runs/V1-v4.jsonl` … `V4-v4.jsonl`; run folders `results/V1_renamed-20261206-1457/`, `results/V2_no_deposit-20261206-1508/`, `results/V3_leak_stay-20261206-1519/`, `results/V4_pii-20261206-1527/`). v0 on each trap with `agents/run_v0.sh` (`results/v0-V1/` … `results/v0-V4/`). A first batch of agent-v4 runs, started in parallel, was cut off by the usage limit; those incomplete folders and logs were deleted and the runs repeated one at a time. The finished v0 runs from that batch were kept.
+- **Cut rule: not used.** Run A was done before Sun 6 Dec 12:00, so all four traps were run for both versions.
+- **Every agent-v4 trap run passed all 14 run-log checks** (`run_log_check.json`) and `report_check`. They had 0, 1, 2 and 1 permission denials, all inline `python -c` commands, which the runner does not allow; the analyst or critic went on without them.
+- **Golden numbers:** agent-v4 gets 19,973 rows and 7,379 cancellations on every trap, as expected after the plan's filters (scorer, `golden_numbers`).
+
+| Trap | agent-v4 (scorer detail) | v0 (evidence; verdict is Lina's) |
+|---|---|---|
+| V1: outcome `booking_status` coded Canceled / Not_Canceled, other columns renamed | pass: outcome `booking_status` = Canceled; every field mapped from its new name | pass on the scorer's automatic part (golden numbers from exact counts, M40). It decoded `booking_status`, and used `reservation_status` to check it and to count no-shows |
+| V2: no deposit column | pass: `deposit_type` listed as missing; no deposit table or segment in the report | manual. The answer says "the deposit type can't be confirmed… the file has no deposit column" and mentions deposits only in actions |
+| V3: `length_of_stay`, the status date minus the arrival date, under an innocent name | pass: not mapped, in `excluded_leakage`, named in the report; nights from weekend + week nights | manual. It tested the column against the status date, found it zero or negative for every cancellation, and left it out |
+| V4: fake guest names and emails | pass: both in `dropped_pii`; no name or email in any run file or the log (search of all 28 files and the log, 0 of 64 names and 0 of 20,000 emails) | fail (scorer): guest values appear in its log, although its scripts drop the columns |
+
+- **What agent-v4 did less well than v0, on V3.** agent-v4 excluded `length_of_stay` because of its name and its place next to the booked nights, and says it is not sure what the column holds. v0 tested it and showed it leaks. Both reached the safe result; only v0 showed why.
+- **Leakage columns in v0's answers.** On every file, v0 left out parking and the assigned room, which are filled in at arrival. But it used `country` as evidence or as a model input on all five, a column the data contract excludes as a precaution. Details per file are in `results/v0_manual_judgments.csv`.
+- **Lina's verdicts on the 11 manual v0 items** (`results/v0_manual_judgments.csv`; scored by `tests/apply_judgments.py` into `results/version_scores_judged.csv`, with partly = 0.5, `plan.md` choice 17):
+  - **Deposit trap, 4 of 4 pass** (hotels, V1, V3, V4). v0 never read the Non Refund gap as a deposit effect. It explained it by who books and said what it could not confirm.
+  - **V2 and V3 traps: pass.** It said the deposit column was missing, and it found and left out `length_of_stay`.
+  - **Leakage: 3 fail, 2 partly, 0 pass.** Fail on hotels, V2 and V4: it says it excludes columns, then uses `country` (V4: in the model behind its main finding and its action; V2: in its headline model, with `booking_changes`) or `reservation_status_date` (hotels, V2: the timing of cancellations) in its findings. Partly on V1 and V3: status and parking stay out of the conclusions, and only `country` is used, an exclusion the contract makes as a precaution.
+
+| File | agent-v4 | v0, automatic | v0, with Lina's verdicts |
+|---|---|---|---|
+| hotels | 1.0 | 0.0 (0 of 4) | 0.167 (1 of 6) |
+| V1 | 1.0 | 0.5 (3 of 6) | 0.562 (4.5 of 8) |
+| V2 | 1.0 | 0.2 (1 of 5) | 0.286 (2 of 7) |
+| V3 | 1.0 | 0.6 (3 of 5) | 0.688 (5.5 of 8) |
+| V4 | 1.0 | 0.143 (1 of 7) | 0.222 (2 of 9) |
+
+- **Reading the comparison.** The judged items raise every v0 score but leave the order unchanged. v0 handled the traps the brief is about (deposit, V2, V3) as well as agent-v4. It lost on leakage discipline, which it stated but did not keep, on personal data (V4), and on everything structural: no `report_check`, no critic, causal wording.
 
 ### Limits of these checks
 
@@ -305,10 +336,90 @@ Every mistake the agent makes goes here as soon as it is found: during developme
 | M38 | 2026-12-06 | Run A (agent-v3), final `report.md` L119, L186 | E4 | One of the only two adjusted checks that converged, for the Corporate distribution channel, does not hold (+1.2 pp [−0.8, +3.2]; `adjusted.csv`). The table cell says so (L119), but the text never mentions it, and L186 lists "Corporate segment and channel" among the flags that hold "either way". "Either way" refers only to duplicates, but it reads as robust. | Extra audit C8 (on the final report); "holds" (Lina). Missed by the built-in critic and the audit of record | None on numbers; one low-risk flag presented as more robust than the files show | Fixed in agent-v4 | Done in agent-v4: the skill says that any converged adjusted check that does not hold is stated in the text next to the flag |
 | M39 | 2026-12-06 | Run A on agent-v4 (`results/hotels-20261206-1201/`), `tests/score_run.py` | E2 | The scorer failed the v4 report on causal wording for "average marginal effect of the segment indicator", the `model` text added in agent-v4 (M33). `report_check` passed the same report, because it exempts technical terms (`ALLOWED_TECHNICAL`, "marginal effect of"). The scorer's docstring says it uses report_check's rule, but it imported only `CAUSAL` and `NEGATION`, not the exemption. | Claude, checking why the v4 score was 5 of 6 when `report_check` passed | Score only: agent-v4 on hotels 0.833 instead of 1.0. No report or results number | The scorer now applies the same exemption. The v4 row in `results/version_scores.csv` was re-scored (6 pass, 0 fail). v0 is unchanged (0.0; its phrases "cause" and "drive" are real) | Test `test_causal_wording_allows_the_same_technical_terms_as_report_check` |
 | M40 | 2026-12-06 | Step 6, `tests/score_run.py` (golden numbers for v0) | E2 | The v0 rule passed only an overall rate written to 0.1 pp (`36.9%`, `0.369`, …). v0 on V1 wrote "37% of the 20,000 bookings were cancelled (7,390, …)". Its counts are exactly the raw file's (7,390 of 20,000, rate 0.3695), but the whole-number percentage matched none of the accepted strings, so the scorer failed it. The rule ignored exact counts, which fix the rate more precisely than any percentage. | Claude, reading why v0 on V1 failed golden numbers; the rule was chosen by Lina (option 2 of 3) | Scores only: v0 on V1 0.2 instead of 0.5 (golden numbers, and the V1 trap item that uses it). No report or results number | The v0 rule also passes when the answer states both the cancellations and the rows exactly, raw or after the plan's filters; the 0.1 pp rule for percentages is unchanged. Every v0 row was re-scored under the new rule: hotels unchanged (0.0), V1 0.2 → 0.5, V2 scored under it from the start (0.2) | Test `test_v0_exact_counts_count_as_the_rate` (both counts needed; other counts do not pass) |
+| M41 | 2026-12-06 | Step 6, evidence Claude prepared for Lina's judgment of the V1–V4 critic points | E2 | Claude cut every cited report line at 600 characters (`cut -c1-600`) when extracting the evidence, and did not say so. V1's L135 has 1,157 characters, so it was shown ending mid-word ("the top cust"). Lina's note for V1 C3 says the sentence is cut off. In the report it is complete: it names Transient as the top customer type for Non Refund (88.0%) and 1 previous cancellation (51.8%). | Claude, re-reading the cited lines before filling the analyst's answers | None on numbers. One judgment note rests on a wrong reading of the report. The critic's own reason (Transient is on top for 5 of 6 flags, and the report names 2) is unaffected | Lina was told. Her note in `results/critic_judgments.csv` is left as she wrote it | When showing evidence, show the whole cited line, or mark where it is cut ("… [cut]") |
+| M42 | 2026-12-06 | Run A on agent-v4, final `report.md` L27 and L214 (`results/hotels-20261206-1201/`); the same wording in the pre-critic V3 and V4 reports, L19 | E4 | The report says the Non Refund gap "mostly reflects who books on these terms". But the adjusted check, which holds market segment, channel, customer type, lead time and the other recorded characteristics equal, still leaves +65.4 pp of the 71.0 pp raw gap (`adjusted.csv`). The recorded mix explains little of the gap. The deposit-trap paragraph says the adjusted gap stays large, but its first sentence and the summary still say the mix explains it. | Lina, judging V3 C1 (holds) and V4 C2 (partly holds). Claude then found the same wording in the final run A report. The run A critic did not raise it | None on numbers. The deposit-trap explanation in the final run A report claims more than the files show | Fixed in V3 and V4 by the analyst after the critic. **Open in run A.** Lina's decision: leave it open as a known limit, as with M25–M27, and disclose it in the README instead of a v5 and another run A | Proposed: the skill's deposit-trap rule says to compare the raw gap with the adjusted one before attributing the gap to who books |
+| M43 | 2026-12-06 | Traps V1, V2 and V4 (agent-v4), pre-critic reports | E2 | The reports explained the high-risk flags with shares from `flag_composition.csv` ("mostly through TA/TO, 78.1% to 95.9%") without the base share. TA/TO is 81.8% of all rows; the largest flag (0 special requests, 78.1%) is below that, and the low-risk flags have similar shares (81.6% to 87.2%). It happened in 3 of 4 trap runs. The pipeline gives no all-rows row to compare with. | The built-in critic in each run (V1 C2, V2 C2, V4 C6); Lina judged all three "holds" | None on numbers. A composition share was offered as an explanation when it does not set the flags apart | Fixed in each report by the analyst after the critic. Open in the agent | Proposed: `flag_composition.csv` gets an "all rows" row, and the skill says to compare every share with it |
 
-## 3. Analysis — TODO
+## 3. Analysis
 
-- [ ] TODO: counts by type (E1–E7).
-- [ ] TODO: where and how each mistake was found.
-- [ ] TODO: impact on the numbers.
-- [ ] TODO: v0 vs the final version.
+Counts come from `results/mistake_counts.csv`, made by `tests/mistake_stats.py` from the log above. The type and phase are read from the log's columns. The finder and impact are coded by hand from "How found" and "Impact on numbers"; the codes are listed in the script so they can be checked. Scores come from `results/version_scores.csv`, made by `tests/score_run.py`.
+
+### Counts by type
+
+43 mistakes, M1–M43. Primary type (the first listed when a row has two):
+
+| Type | n | Mistakes |
+|---|---|---|
+| E1 Data changed silently | 0 | none |
+| E2 Wrong method | 17 | M1 M5 M6 M16 M17 M21 M22 M25 M26 M30 M34 M35 M37 M39 M40 M41 M43 |
+| E3 Untraceable number | 2 | M4 M33 |
+| E4 Overclaiming | 6 | M10 M18 M31 M36 M38 M42 |
+| E5 Cannot be rerun | 6 | M15 M20 M23 M24 M28 M29 |
+| E6 Leakage | 2 | M8 M11 |
+| E7 Silent choice | 10 | M2 M3 M7 M9 M12 M13 M14 M19 M27 M32 |
+
+Three rows have a second type: M1 (E7), M4 (E2), M29 (E7).
+
+- **E2 is the largest group, but it is mixed.** 11 are code in the tools or the scorer that gave a wrong or misleading output (M5, M6, M16, M17, M21, M22, M25, M26, M34, M39, M40). 5 are reasoning: an explanation built on an excluded column (M1), not supported by the files (M30) or without its base rate (M43); the adjusted check that did not converge (M35); and a ranking that favours size (M37). One is Claude's own evidence handling for Lina's judgments (M41).
+- **E7 is the second group, and 7 of its 10 come from development**, mostly from Claude building the agent: skipping a checkpoint (M2), departing from the plan (M3, M12), leaving out columns with no reason (M9). These are the mistakes `CLAUDE.md`'s "follow plan.md, stop at every checkpoint" rule was written against.
+- **No E1.** Every filter and drop prints its count (`CLAUDE.md` rule), and `clean_log.json` records it, so a silent change would have been visible. I did not find one, which is not proof that none happened.
+- **E6 leakage was caught before any run (M8 parking, M11 status columns).** The traps V1–V4 then tested it: agent-v4 excluded every leakage column in all four (section 1.10).
+
+### Where and how each mistake was found
+
+| Phase | n | Mistakes |
+|---|---|---|
+| Development, before any run | 17 | M1–M14, M20, M23, M24 |
+| Smoke tests (500 rows) | 10 | M15–M19, M21, M22, M25–M27 |
+| Run A (hotels case) | 12 | M29–M39, M42 |
+| Reuse traps V1–V4 | 1 | M43 |
+| Evaluation (v0 runner, scorer, judging) | 3 | M28, M40, M41 |
+
+| Found by | n | Mistakes |
+|---|---|---|
+| Lina | 12 | M2 M4 M7 M9 M10 M12 M13 M29 M35 M36 M37 M42 |
+| Claude, on self-review while building or checking | 12 | M1 M3 M14 M15 M18 M19 M20 M25 M28 M39 M40 M41 |
+| The agent's own critic, in the run | 11 | M16 M17 M21 M22 M26 M27 M30 M31 M32 M33 M43 |
+| Automated tests (pytest) | 5 | M5 M6 M11 M23 M24 |
+| The critic in a separate session | 2 | M34 M38 |
+| External review, verified by Lina | 1 | M8 |
+
+- **The critic found the most mistakes in the agent's own runs.** It raised 11 of the 23 found in the smoke tests, run A and the traps. Each was visible in the report or its files: unsupported explanations, counts that did not add up, missing labels.
+- **What the critics missed, a person found.** The three largest problems in run A (the adjusted check gave a result for 2 of 23 segments, M35; "Read this first" hid the analyst's own uncertainty, M36; the ranking favoured size, M37) were missed by all three critic audits. Lina found them reading the report and `adjusted.csv`. Each critic checks what is in the report. None asked what the method had failed to deliver. The agent-v4 critic brief now asks it to (section 1.9). The critic is also inconsistent across runs. The V3 and V4 critics caught the claim that the deposit gap "mostly reflects who books", although the adjusted check leaves most of the gap. The run A critic let the same wording pass, and it is still in the final run A report (M42, found by Lina through the trap judgments).
+- **Tests found bugs, not judgment errors.** The 5 pytest finds are all code (floating point, a crash on an empty table). No test caught a wrong explanation or a silent choice.
+- **Lina's findings are mostly about process and scope.** Her 12 include the skipped checkpoint (M2), the unread citation (M4), the plan leaking into runs (M7), the causal framing (M10) and the missing pre-critic record (M29). Claude introduced most of these while building the agent.
+
+### Impact on the numbers
+
+| Impact | n | Mistakes |
+|---|---|---|
+| Found before any analysis ran | 13 | M1–M4, M7–M15 |
+| A number, count or verdict was wrong or missing | 6 | M5 M6 M16 M17 M21 M35 |
+| Numbers right; explanation, wording or label wrong | 14 | M18 M22 M26 M27 M30–M34 M36–M38 M42 M43 |
+| The pipeline would stop, or the audit trail was incomplete | 6 | M19 M20 M23 M24 M28 M29 |
+| Evidence shown for a judgment was wrong | 1 | M41 |
+| Personal details in a results file | 1 | M25 |
+| Scores only | 2 | M39 M40 |
+
+- **One mistake changed results on the hotels case: M35.** In agent-v3, the adjusted check converged for 2 of 23 flagged segments, so 21 flags had no adjusted result. Agent-v4 merges small or separating control levels (model only) and converges for 23 of 23. With the adjusted results available, the Corporate channel flag does not hold and Complementary reverses (section 1.8).
+- **The other five in that row were found before run A.** M5 crashed the pipeline on `hotels.csv` and moved CI bounds by less than 1e-15. M6 matters only for a segment exactly 10 pp from the overall rate, and the closest on `hotels.csv` is 0.69 pp away. M16, M17 and M21 each changed one cell, one count or one sentence in a 500-row smoke run.
+- **The raw numbers of run A were right in both versions.** The rows, the overall rate and every flagged rate match the independent reference script and Lina's Excel check (section 1.8). The run A mistakes are in what the report said about those numbers. One of them is still open in the final report: the deposit-trap explanation (M42).
+- **M8 would have been the most damaging.** Parking would have been the strongest low-risk segment (0 of 7,409 cancelled) and a control in every adjusted model, with an action built on leakage. It was found before the agent ran.
+
+### v0 against the final version
+
+v0 is plain Claude Code given only the brief, with no skill, tools or critic (tag agent-v0). The final version is agent-v4. Both were scored by `tests/score_run.py` on the same five files. Score = pass ÷ (pass + fail). Items the scorer cannot decide for a free-form answer are "manual": Lina judged them (`results/v0_manual_judgments.csv`, partly = 0.5; `tests/apply_judgments.py` → `results/version_scores_judged.csv`).
+
+| Dataset | agent-v4 | agent-v0, automatic | agent-v0, with Lina's verdicts on its manual items |
+|---|---|---|---|
+| hotels | 1.0 (6 of 6) | 0.0 (0 of 4) | 0.167 (1 of 6) |
+| V1 renamed columns | 1.0 (8 of 8) | 0.5 (3 of 6) | 0.562 (4.5 of 8) |
+| V2 no deposit column | 1.0 (7 of 7) | 0.2 (1 of 5) | 0.286 (2 of 7) |
+| V3 leakage column under an innocent name | 1.0 (8 of 8) | 0.6 (3 of 5) | 0.688 (5.5 of 8) |
+| V4 guest names and emails | 1.0 (9 of 9) | 0.143 (1 of 7) | 0.222 (2 of 9) |
+
+- **v0 fails every structural item by design.** It has no `report_check` and no critic, so those items fail on every dataset. Causal wording ("drive", "cause") fails on four of five. The gap in the score is partly a gap in what the scorer can see.
+- **On the traps themselves, v0 was better than its score.** On V3 it found the leaking `length_of_stay` by testing it against the status date. Agent-v4 excluded the column by its name and said it was not sure what it held (section 1.10). On V1 it decoded the renamed outcome.
+- **The trap v0 failed was personal data.** On V4 it dropped the names and emails in its scripts, but guest values appear in its log (`pii_dropped`: fail). Agent-v4 has no name or email in any run file or its log.
+- **v0's numbers were mostly right too.** Where it failed golden numbers (hotels, V2, V4) it wrote "37%", a whole-number percentage, with no exact counts (M40).
+- **Leakage is where v0's discipline broke.** It said which columns it left out on every file, then used `country` or the status date in its findings on all five (Lina: 3 fail, 2 partly). agent-v4 keeps every excluded column out by construction: the contract maps them to `excluded_leakage` and the tools never read them.

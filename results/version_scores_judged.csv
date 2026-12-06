@@ -1,0 +1,12 @@
+version,dataset,run,auto_pass,auto_fail,auto_score,judged_pass,judged_partly,judged_fail,score_with_judgments
+agent-v3,hotels,results/hotels-20261206-0938,6,0,1.0,0,0,0,1.0
+agent-v4,hotels,results/hotels-20261206-1201,6,0,1.0,0,0,0,1.0
+agent-v4,V1,results/V1_renamed-20261206-1457,8,0,1.0,0,0,0,1.0
+agent-v0,hotels,results/v0-hotels,0,4,0.0,1,0,1,0.167
+agent-v0,V1,results/v0-V1,3,3,0.5,1,1,0,0.562
+agent-v4,V2,results/V2_no_deposit-20261206-1508,7,0,1.0,0,0,0,1.0
+agent-v0,V2,results/v0-V2,1,4,0.2,1,0,1,0.286
+agent-v4,V3,results/V3_leak_stay-20261206-1519,8,0,1.0,0,0,0,1.0
+agent-v4,V4,results/V4_pii-20261206-1527,9,0,1.0,0,0,0,1.0
+agent-v0,V3,results/v0-V3,3,2,0.6,2,1,0,0.688
+agent-v0,V4,results/v0-V4,1,6,0.143,1,0,1,0.222
