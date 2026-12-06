@@ -1,6 +1,6 @@
 # A cancellation-analysis agent for hotel revenue managers
 
-Individual AI Project, 20595 Business Analytics (Bocconi). Lina Zhang. Built with Claude Code.
+Individual AI Project, 20595 Business Analytics (Bocconi). Lina Yingying Zhang. Built with Claude Code.
 
 ## What the project is
 
