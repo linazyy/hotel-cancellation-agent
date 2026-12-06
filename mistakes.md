@@ -4,7 +4,7 @@
 
 How the agent's results are checked, what each check compares against, and what it found. Mistakes found by these checks are in the mistake log (section 2); the fixes and versions in [CHANGELOG.md](CHANGELOG.md).
 
-**Status: after step 6 (traps V1–V4).** Sections 1.1 to 1.10 and section 3 describe what is done.
+**Status: after step 7 (write-ups).** Sections 1.1 to 1.10 and section 3 describe what is done.
 
 ### Overview
 
@@ -41,7 +41,7 @@ The limit of this layer: it depends on what Lina chose to question.
 
 ### 1.2 Unit and golden tests (`tests/test_tools.py`, `tests/test_score_run.py`)
 
-`.venv/bin/python -m pytest -q`: **152 passed** (133 for the agent at agent-v3, 19 for the scorer). By what they check:
+`.venv/bin/python -m pytest -q`: **165 passed** (144 for the agent at agent-v4, 21 for the scorer). By what they check:
 
 | Tests | What they check |
 |---|---|
@@ -55,9 +55,10 @@ The limit of this layer: it depends on what Lina chose to question.
 | 9 | Golden: the tools' clean + segments on `hotels.csv` against `tests/reference.py` (section 1.3) |
 | 15 | agent-v2 fixes: relative paths and the not-converged model (M16), a fully pooled characteristic (M17), the analyst not reading the checker (M19) |
 | 4 | agent-v3 fixes, on the whole pipeline with a toy file: segment counts add up (M21), the deposit table before pooling (M22), no flagged segment (M23), a hypothesis that cannot be tested (M24) |
-| 19 | `tests/score_run.py` on toy runs (`tests/test_score_run.py`): a correct agent run passes on V1–V4; each planted mistake fails (wrong counts, a leakage column mapped, wrong V1 outcome coding, deposit claims in V2, `length_of_stay` as nights in V3, a personal value in any run file or the log in V4, a hotels-only fact, causal wording); v0 runs get `manual` where code cannot judge |
+| 11 | agent-v4 fixes: the pre-critic snapshot is taken once, and the log check compares it with what the critic read (M29); the money label in `report_check` (M33); adr labels cover every value (M34); the model merges a separating control level, and a fit that did not converge shows no estimate (M35); every "I am not sure" reaches "Read this first" (M36) |
+| 21 | `tests/score_run.py` on toy runs (`tests/test_score_run.py`): a correct agent run passes on V1–V4; each planted mistake fails (wrong counts, a leakage column mapped, wrong V1 outcome coding, deposit claims in V2, `length_of_stay` as nights in V3, a personal value in any run file or the log in V4, a hotels-only fact, causal wording); v0 runs get `manual` where code cannot judge |
 
-Unit tests use small tables with known answers, written from `plan.md`'s wording rather than from the code (for example, the ±10 pp test found M6). No real run has been scored yet.
+Unit tests use small tables with known answers, written from `plan.md`'s wording rather than from the code (for example, the ±10 pp test found M6). The real runs are scored in section 1.10.
 
 ### 1.3 Independent reference (`tests/reference.py`)
 

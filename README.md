@@ -23,6 +23,8 @@ I set out the method and every analysis choice in [plan.md](plan.md).
 
 ## The hotel case: results
 
+**Run A** is the agent's run on the development case, the full `data/raw/hotels.csv` (119,390 bookings). It ran first on agent-v3 ([`results/hotels-20261206-0938/`](results/hotels-20261206-0938/)). The mistakes found there were fixed in agent-v4, and run A was repeated on agent-v4 ([`results/hotels-20261206-1201/`](results/hotels-20261206-1201/)), which gives the final report. "The traps V1–V4" are the reuse runs on four altered copies of the same file.
+
 The agent's final report on `hotels.csv` (run A, agent-v4): [`results/hotels-20261206-1201/report.md`](results/hotels-20261206-1201/report.md). Every number below is from that report and its run files (`overall.json`, `segments.csv`, `adjusted.csv`, made by the pipeline in `src/cancel_agent/`).
 
 - **37.1% of the 119,204 bookings analysed were cancelled** (95% CI 36.8% to 37.3%). 31,980 rows (26.8%) are exact copies of an earlier row. The file has no booking ID, so I cannot tell repeated rooms of one group booking from copies; without them the rate is 27.5%.
@@ -59,7 +61,7 @@ The analyst writes the report; a critic audits it. I wanted the audit to be wort
 
 **The analyst's answers.** The analyst answers every point *accepted and fixed*, *rejected* (with the evidence) or *still uncertain*, in one round. I allow "accepted and fixed" only if the flagged content itself changed (M18). Uncertain points go to a **Read this first** box at the top of the report and are labelled next to each finding they affect, so the manager sees them before acting.
 
-**My judging of the critic.** For run A and the traps V1–V4, I judge each critic point (holds / partly / does not hold, how I checked) **before** reading the analyst's answer, so the analyst's reply cannot bias me. I also have run A audited by the same critic in a **separate session** (`claude -p --agent critic`), to see whether the built-in critic missed anything, with no analyst involved.
+**My judging of the critic.** I judged 30 critic points (holds / partly / does not hold, how I checked), each **before** reading the analyst's answer: every point of the two agent-v3 audits of run A (15), one point from an extra audit of its final report, and the medium-severity points of agent-v4's run A (4) and the traps V1–V4 (10) ([`results/critic_judgments.csv`](results/critic_judgments.csv)). Judging first means the analyst's reply cannot bias me. I also have run A audited by the same critic in a **separate session** (`claude -p --agent critic`), to see whether the built-in critic missed anything, with no analyst involved.
 
 ### The rest, each with its reason
 
@@ -72,7 +74,7 @@ The analyst writes the report; a critic audits it. I wanted the audit to be wort
 
 ## How the results were checked
 
-I checked the results in layers, each against something independent of the agent: my design reviews; unit and golden tests; a reference script that shares no code with the tools; a hand-written table for every theory verdict; `report_check` on every report; a check of every headless run's log; the critic; smoke runs; a tools-only dry run on the full file; and an isolation probe for the baseline. Then run A against the reference and my hand check in Excel, my judging of every critic point, a second critic in a separate session, and the traps V1–V4 for both the final agent and v0. All of it, with what each check found, is in [mistakes.md](mistakes.md), section 1.
+I checked the results in layers, each against something independent of the agent: my design reviews; unit and golden tests; a reference script that shares no code with the tools; a hand-written table for every theory verdict; `report_check` on every report; a check of every headless run's log; the critic; smoke runs; a tools-only dry run on the full file; and an isolation probe for the baseline. Then run A against the reference and my hand check in Excel, my judging of 30 critic points, a second critic in a separate session, and the traps V1–V4 for both the final agent and v0. All of it, with what each check found, is in [mistakes.md](mistakes.md), section 1.
 
 ## How it was built
 
@@ -139,7 +141,7 @@ I used a separate Claude chat for guidance and review during the project.
 | `results/<run>/` | one folder per run; `results/reference/` the independent reference numbers; `results/version_scores.csv` the scores per version |
 | `logs/runs/` | the log of every headless run (home paths replaced by `~`); readable transcripts of run A: [`hotels-v4.transcript.md`](logs/runs/hotels-v4.transcript.md) (final, agent-v4) and [`hotels-v3.transcript.md`](logs/runs/hotels-v3.transcript.md) (agent-v3), made by `tests/export_transcript.py` |
 | `agents/` | the headless runner and the isolated v0 baseline |
-| `tests/` | unit and golden tests, the reference, the log check, the trap builder and the scorer |
+| `tests/` | unit and golden tests, the reference, the log check, the trap builder, the scorer, and the scripts behind the write-ups (judged scores, mistake counts, pre-critic rebuild, transcripts) |
 
 ## How to reproduce
 
@@ -153,6 +155,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 CLAUDE_BIN=/path/to/claude agents/run_headless.sh data/raw/hotels.csv <label>   # a logged agent run
 CLAUDE_BIN=/path/to/claude agents/run_v0.sh data/raw/hotels.csv v0-hotels        # the baseline (venv: agents/v0_requirements.txt)
 .venv/bin/python tests/score_run.py results/<run> <hotels|V1|V2|V3|V4> <version> --append
+.venv/bin/python tests/apply_judgments.py            # adds my verdicts on v0's manual items -> results/version_scores_judged.csv
+.venv/bin/python tests/mistake_stats.py              # mistake counts for mistakes.md section 3 -> results/mistake_counts.csv
+.venv/bin/python tests/rebuild_precritic.py logs/runs/<label>.jsonl results/<run>   # rebuilds an agent-v3 run's pre-critic report from its log (M29)
+.venv/bin/python tests/export_transcript.py logs/runs/<label>.jsonl   # readable transcript -> logs/runs/<label>.transcript.md
 ```
 
 The tools are deterministic: the same file and mapping give the same numbers. The model's own choices (the mapping, the wording, the critic's points) can differ between runs; each run records them in its folder and its log.
