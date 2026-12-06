@@ -2,7 +2,7 @@
 
 The development dataset. **Never modified** (`CLAUDE.md`; `.claude/settings.json` blocks edits; every run checks its SHA-256).
 
-- **Source:** Antonio, N., Almeida, A. & Nunes, L. (2019). *Hotel booking demand datasets*. Data in Brief 22. Open access: Europe PMC PMC6297060. Column meanings below are paraphrased from the article's Table 1 ("Variables description"), read in full on 2026-12-05; quotes are marked.
+- **Source:** Antonio, N., de Almeida, A. & Nunes, L. (2019). *Hotel booking demand datasets*. Data in Brief, 22, 41–49. https://doi.org/10.1016/j.dib.2018.11.126 Open access: Europe PMC PMC6297060. Column meanings below are paraphrased from the article's Table 1 ("Variables description"), read in full on 2026-12-05; quotes are marked.
 - **What it is:** 119,390 bookings (rows) × 32 columns, for two hotels in Portugal (a city hotel and a resort hotel) with arrivals from July 2015 to August 2017. The article's two datasets (H1 resort, H2 city) are combined here, with the `hotel` column added.
 - **One row = one booking.** There is no booking ID. 31,994 rows are exact copies of another row (`tests/reference.py`, row `duplicate_rows_raw`; `plan.md`, method item 7).
 - **Timing.** The article says the values come from the booking change log "with a timestamp relative to the day prior to arrival date". So a column can hold information recorded after the booking was made. This is why some columns are excluded as leakage or post-booking (see the last column).

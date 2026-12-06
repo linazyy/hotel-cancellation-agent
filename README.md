@@ -8,7 +8,7 @@ Individual AI Project, 20595 Business Analytics (Bocconi). Lina Zhang. Built wit
 
 **The user** I built it for is a hotel revenue manager who is not technical: they export bookings from their property management system as a CSV, type one command and read one report.
 
-**The agent** maps the file's columns to a standard set, drops personal data and columns recorded after the outcome, computes cancellation rates by segment with deterministic Python tools, tests a short theory (more uncertainty, more cancellation; more commitment, less), and writes a report with actions framed as tests. A separate critic sub-agent audits that report before it is final. The development case is `data/raw/hotels.csv`: Antonio, N., Almeida, A. & Nunes, L. (2019). *Hotel booking demand datasets*. Data in Brief 22.
+**The agent** maps the file's columns to a standard set, drops personal data and columns recorded after the outcome, computes cancellation rates by segment with deterministic Python tools, tests a short theory (more uncertainty, more cancellation; more commitment, less), and writes a report with actions framed as tests. A separate critic sub-agent audits that report before it is final. The development case is `data/raw/hotels.csv`: Antonio, N., de Almeida, A. & Nunes, L. (2019). *Hotel booking demand datasets*. Data in Brief, 22, 41–49. https://doi.org/10.1016/j.dib.2018.11.126.
 
 I set out the method and every analysis choice in [plan.md](plan.md).
 
