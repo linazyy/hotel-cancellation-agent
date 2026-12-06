@@ -18,6 +18,7 @@ I set out the method and every analysis choice in [plan.md](plan.md).
 |---|---|
 | Code of the agent | the analyst [`.claude/skills/analyze-cancellations/SKILL.md`](.claude/skills/analyze-cancellations/SKILL.md), the critic [`.claude/agents/critic.md`](.claude/agents/critic.md), the tools [`src/cancel_agent/`](src/cancel_agent/), the runners [`agents/`](agents/) |
 | README | this file |
+| The agent's analysis of the hotel case (its output) | the final report [`results/hotels-20261206-1201/report.md`](results/hotels-20261206-1201/report.md); the tables, figure and critic review behind it are in the same folder; summary under [The hotel case: results](#the-hotel-case-results) |
 | Error analysis | [mistakes.md](mistakes.md): (1) how the agent's results are checked, (2) the mistake log, (3) the analysis |
 | Reflection | [reflection.md](reflection.md) |
 
