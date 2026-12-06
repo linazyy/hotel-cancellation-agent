@@ -1,0 +1,69 @@
+characteristic,level,n_main,rate_main,verdict_main,n_dedup,rate_dedup,verdict_dedup,verdict_changed
+adr_bin,>200,4928,0.38372564935064934,not flagged,4717,0.3756624973500106,high-risk,True
+customer_type,Contract,4072,0.3099214145383104,not flagged,3135,0.16331738437001594,low-risk,True
+market_segment,Groups,19790,0.6111167256189995,high-risk,4921,0.2706766917293233,not flagged,True
+market_segment,Offline TA/TO,24181,0.3432860510318018,not flagged,13854,0.1484047928396131,low-risk,True
+meal,FB,798,0.5989974937343359,high-risk,360,0.275,too small to judge,True
+party_size_bin,4+,4083,0.4151359294636297,not flagged,4023,0.41138453890131743,high-risk,True
+previous_cancellations_bin,2+,431,0.5290023201856149,high-risk,276,0.2644927536231884,too small to judge,True
+special_requests_bin,0,70199,0.47768486730580206,high-risk,43787,0.3325187841140064,not flagged,True
+special_requests_bin,1,33180,0.2204038577456299,low-risk,28973,0.22427777586028372,not flagged,True
+special_requests_bin,2+,15825,0.21156398104265403,low-risk,14464,0.20367809734513273,not flagged,True
+adr_bin,0-50,11830,0.21267962806424345,low-risk,9705,0.14961360123647605,low-risk,False
+adr_bin,101-150,35242,0.38942171272913,not flagged,26630,0.31892602328201275,not flagged,False
+adr_bin,151-200,11576,0.3796648237733241,not flagged,10392,0.3396843725943033,not flagged,False
+adr_bin,51-100,55628,0.38951607104335945,not flagged,35780,0.24474566797093347,not flagged,False
+arrival_month,April,11078,0.40783534934103627,not flagged,7900,0.30455696202531646,not flagged,False
+arrival_month,August,13857,0.3776430684852421,not flagged,11238,0.3219434063000534,not flagged,False
+arrival_month,December,6759,0.35034768456872317,not flagged,5112,0.26936619718309857,not flagged,False
+arrival_month,February,8052,0.3344510680576254,not flagged,6083,0.23212230807167517,not flagged,False
+arrival_month,January,5921,0.305016044587063,not flagged,4685,0.22134471718249732,not flagged,False
+arrival_month,July,12644,0.37464409996836445,not flagged,10043,0.31823160410235984,not flagged,False
+arrival_month,June,10929,0.41485954799158203,not flagged,7756,0.30337802991232593,not flagged,False
+arrival_month,March,9766,0.32224042596764285,not flagged,7487,0.24415653799919862,not flagged,False
+arrival_month,May,11780,0.3970288624787776,not flagged,8344,0.2926653883029722,not flagged,False
+arrival_month,November,6771,0.31309998523113275,not flagged,4973,0.21154232857430122,not flagged,False
+arrival_month,October,11147,0.38090966179241054,not flagged,6921,0.23724895246351682,not flagged,False
+arrival_month,September,10500,0.3919047619047619,not flagged,6682,0.24558515414546542,not flagged,False
+customer_type,Group,574,0.10104529616724739,low-risk,541,0.09796672828096119,low-risk,False
+customer_type,Transient,89475,0.40785694328024585,not flagged,71861,0.3014152321843559,not flagged,False
+customer_type,Transient-Party,25083,0.25439540724793686,low-risk,11687,0.15222041584666723,low-risk,False
+deposit_type,No Deposit,104456,0.2839951750019147,not flagged,86080,0.2671468401486989,not flagged,False
+deposit_type,Non Refund,14586,0.9936240230357878,high-risk,1037,0.9469623915139826,high-risk,False
+deposit_type,Refundable,162,0.2222222222222222,too small to judge,107,0.24299065420560748,too small to judge,False
+distribution_channel,Corporate,6651,0.22056833558863329,low-risk,5062,0.1276175424733307,low-risk,False
+distribution_channel,Direct,14610,0.17488021902806297,low-risk,12953,0.14845981625878174,low-risk,False
+distribution_channel,GDS,193,0.19170984455958548,too small to judge,181,0.19889502762430938,too small to judge,False
+distribution_channel,Other,1,0.0,too small to judge,1,0.0,too small to judge,False
+distribution_channel,TA/TO,97749,0.4105924357282427,not flagged,69027,0.31000912686340126,not flagged,False
+hotel,City Hotel,79158,0.4178225826827358,not flagged,53269,0.30092549137396984,not flagged,False
+hotel,Resort Hotel,40046,0.2776806672326824,not flagged,33955,0.23484022971580032,not flagged,False
+is_repeated_guest,No,115450,0.3780337808575141,not flagged,83861,0.28313518798964954,not flagged,False
+is_repeated_guest,Yes,3754,0.14651038891848694,low-risk,3363,0.07731192387749034,low-risk,False
+lead_time_bin,0-7,19632,0.0958638956805216,low-risk,18200,0.08401098901098901,low-risk,False
+lead_time_bin,181-365,21533,0.5545906283379,high-risk,11192,0.3968906361686919,high-risk,False
+lead_time_bin,31-90,29528,0.3772690327824438,not flagged,22719,0.32039262291474097,not flagged,False
+lead_time_bin,8-30,18944,0.2788217905405405,not flagged,16325,0.253843797856049,not flagged,False
+lead_time_bin,91-180,26420,0.44735049205147615,not flagged,18224,0.3500877963125549,not flagged,False
+lead_time_bin,>365,3147,0.6765173180807118,high-risk,564,0.4078014184397163,high-risk,False
+market_segment,Aviation,235,0.22127659574468084,too small to judge,226,0.19911504424778761,too small to judge,False
+market_segment,Complementary,728,0.12225274725274725,low-risk,692,0.12283236994219653,low-risk,False
+market_segment,Corporate,5282,0.18761832639151838,low-risk,4200,0.1211904761904762,low-risk,False
+market_segment,Direct,12581,0.15364438438915826,low-risk,11779,0.1473809321674166,low-risk,False
+market_segment,Online TA,56407,0.3675784920311309,not flagged,51552,0.3538369025450031,not flagged,False
+meal,BB,92230,0.3740756803643066,not flagged,67901,0.26565146315960003,not flagged,False
+meal,HB,14458,0.3446534790427445,not flagged,9080,0.2697136563876652,not flagged,False
+meal,SC,10549,0.3740638923120675,not flagged,9391,0.35523373442657863,not flagged,False
+meal,Undefined,1169,0.2446535500427716,low-risk,492,0.16666666666666666,low-risk,False
+nights_bin,0-2,49278,0.3541336904906855,not flagged,33490,0.2204538668259182,not flagged,False
+nights_bin,3-4,44437,0.3984292368971803,not flagged,31392,0.3021151885830785,not flagged,False
+nights_bin,5-7,20264,0.3533359652585867,not flagged,17511,0.3130032550967963,not flagged,False
+nights_bin,>7,5225,0.35942583732057415,not flagged,4831,0.3427861726350652,not flagged,False
+party_size_bin,1,22581,0.29028829546964263,not flagged,16072,0.19250871080139373,not flagged,False
+party_size_bin,2,82046,0.39694805353094603,not flagged,57052,0.28212858444927436,not flagged,False
+party_size_bin,3,10494,0.32170764246235944,not flagged,10077,0.31348615659422446,not flagged,False
+previous_bookings_not_canceled_bin,0,115592,0.38059727316769326,not flagged,83687,0.2847156667104807,not flagged,False
+previous_bookings_not_canceled_bin,1,1538,0.05136540962288687,low-risk,1478,0.044654939106901215,low-risk,False
+previous_bookings_not_canceled_bin,2+,2074,0.05834136933461909,low-risk,2059,0.053909664885866924,low-risk,False
+previous_cancellations_bin,0,112725,0.3393568418718119,not flagged,85543,0.26724571268251057,not flagged,False
+previous_cancellations_bin,1,6048,0.9444444444444444,high-risk,1405,0.7615658362989324,high-risk,False

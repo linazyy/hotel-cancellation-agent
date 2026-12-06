@@ -1,0 +1,456 @@
+{
+  "filters": [
+    {
+      "reason": "outcome missing",
+      "before": 119390,
+      "after": 119390,
+      "removed": 0
+    },
+    {
+      "reason": "missing adults/children/babies",
+      "before": 119390,
+      "after": 119386,
+      "removed": 4
+    },
+    {
+      "reason": "party size 0",
+      "before": 119386,
+      "after": 119206,
+      "removed": 180
+    },
+    {
+      "reason": "adr missing or negative",
+      "before": 119206,
+      "after": 119205,
+      "removed": 1
+    },
+    {
+      "reason": "adr above 5000",
+      "before": 119205,
+      "after": 119204,
+      "removed": 1
+    },
+    {
+      "reason": "lead time missing or negative",
+      "before": 119204,
+      "after": 119204,
+      "removed": 0
+    }
+  ],
+  "rows_analysed": 119204,
+  "cancellations": 44194,
+  "overall_rate": 0.370742592530452,
+  "overall_ci": [
+    0.36800488954048644,
+    0.37348862613024963
+  ],
+  "revenue_at_risk_total": 16721229.62,
+  "segments": [
+    {
+      "segment": "special_requests_bin = 0",
+      "n": 70199,
+      "cancellations": 33533,
+      "rate": 0.47768486730580206,
+      "ci_low": 0.4739911447619566,
+      "ci_high": 0.4813810319919183,
+      "diff_pp": 10.694227477535007,
+      "revenue_at_risk": 11517947.67,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "lead_time_bin = 181-365",
+      "n": 21533,
+      "cancellations": 11942,
+      "rate": 0.5545906283379,
+      "ci_low": 0.5479431014418995,
+      "ci_high": 0.561218680915797,
+      "diff_pp": 18.384803580744798,
+      "revenue_at_risk": 4419447.23,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "deposit_type = Non Refund",
+      "n": 14586,
+      "cancellations": 14493,
+      "rate": 0.9936240230357878,
+      "ci_low": 0.992195992262677,
+      "ci_high": 0.9947921145405044,
+      "diff_pp": 62.288143050533584,
+      "revenue_at_risk": 3598937.03,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "market_segment = Groups",
+      "n": 19790,
+      "cancellations": 12094,
+      "rate": 0.6111167256189995,
+      "ci_low": 0.6043037976583723,
+      "ci_high": 0.617886523970183,
+      "diff_pp": 24.037413308854756,
+      "revenue_at_risk": 2800543.98,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "previous_cancellations_bin = 1",
+      "n": 6048,
+      "cancellations": 5712,
+      "rate": 0.9444444444444444,
+      "ci_low": 0.9383843689773569,
+      "ci_high": 0.9499402899848107,
+      "diff_pp": 57.370185191399244,
+      "revenue_at_risk": 1289954.66,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "lead_time_bin = >365",
+      "n": 3147,
+      "cancellations": 2129,
+      "rate": 0.6765173180807118,
+      "ci_low": 0.6599664208299038,
+      "ci_high": 0.6926378007788306,
+      "diff_pp": 30.57747255502598,
+      "revenue_at_risk": 355835.77,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "meal = FB",
+      "n": 798,
+      "cancellations": 478,
+      "rate": 0.5989974937343359,
+      "ci_low": 0.5645972429038767,
+      "ci_high": 0.6324491909789235,
+      "diff_pp": 22.825490120388388,
+      "revenue_at_risk": 177990.29,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "previous_cancellations_bin = 2+",
+      "n": 431,
+      "cancellations": 228,
+      "rate": 0.5290023201856149,
+      "ci_low": 0.48182942960323616,
+      "ci_high": 0.575662788521045,
+      "diff_pp": 15.825972765516289,
+      "revenue_at_risk": 52089.22,
+      "verdict": "high-risk"
+    },
+    {
+      "segment": "previous_bookings_not_canceled_bin = 1",
+      "n": 1538,
+      "cancellations": 79,
+      "rate": 0.05136540962288687,
+      "ci_low": 0.04140835824155894,
+      "ci_high": 0.06355798437091792,
+      "diff_pp": -31.93771829075651,
+      "revenue_at_risk": 19788.38,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "previous_bookings_not_canceled_bin = 2+",
+      "n": 2074,
+      "cancellations": 121,
+      "rate": 0.05834136933461909,
+      "ci_low": 0.04904681267701125,
+      "ci_high": 0.06926897978976562,
+      "diff_pp": -31.240122319583293,
+      "revenue_at_risk": 18165.199999999997,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "lead_time_bin = 0-7",
+      "n": 19632,
+      "cancellations": 1882,
+      "rate": 0.0958638956805216,
+      "ci_low": 0.0918243759695276,
+      "ci_high": 0.10006154176526481,
+      "diff_pp": -27.487869684993036,
+      "revenue_at_risk": 449352.93,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "customer_type = Group",
+      "n": 574,
+      "cancellations": 58,
+      "rate": 0.10104529616724739,
+      "ci_low": 0.07898110473259858,
+      "ci_high": 0.12841394626508568,
+      "diff_pp": -26.969729636320462,
+      "revenue_at_risk": 17325.19,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "market_segment = Complementary",
+      "n": 728,
+      "cancellations": 89,
+      "rate": 0.12225274725274725,
+      "ci_low": 0.10041981577841153,
+      "ci_high": 0.1480512931332338,
+      "diff_pp": -24.848984527770472,
+      "revenue_at_risk": 269.99,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "is_repeated_guest = Yes",
+      "n": 3754,
+      "cancellations": 550,
+      "rate": 0.14651038891848694,
+      "ci_low": 0.13555988733986832,
+      "ci_high": 0.158183601020896,
+      "diff_pp": -22.423220361196506,
+      "revenue_at_risk": 100297.66,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "market_segment = Direct",
+      "n": 12581,
+      "cancellations": 1933,
+      "rate": 0.15364438438915826,
+      "ci_low": 0.14744895299094596,
+      "ci_high": 0.16005126236602452,
+      "diff_pp": -21.709820814129372,
+      "revenue_at_risk": 993385.8200000001,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "distribution_channel = Direct",
+      "n": 14610,
+      "cancellations": 2555,
+      "rate": 0.17488021902806297,
+      "ci_low": 0.1688063078330654,
+      "ci_high": 0.18112505506221613,
+      "diff_pp": -19.586237350238903,
+      "revenue_at_risk": 1140859.1199999999,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "market_segment = Corporate",
+      "n": 5282,
+      "cancellations": 991,
+      "rate": 0.18761832639151838,
+      "ci_low": 0.17731822456842167,
+      "ci_high": 0.19837247184980739,
+      "diff_pp": -18.31242661389336,
+      "revenue_at_risk": 196383.07,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "special_requests_bin = 2+",
+      "n": 15825,
+      "cancellations": 3348,
+      "rate": 0.21156398104265403,
+      "ci_low": 0.2052710983172323,
+      "ci_high": 0.2179968632863111,
+      "diff_pp": -15.917861148779796,
+      "revenue_at_risk": 1668566.5699999998,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "adr_bin = 0-50",
+      "n": 11830,
+      "cancellations": 2516,
+      "rate": 0.21267962806424345,
+      "ci_low": 0.20539965209114563,
+      "ci_high": 0.22014614183759462,
+      "diff_pp": -15.806296446620854,
+      "revenue_at_risk": 354307.69,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "special_requests_bin = 1",
+      "n": 33180,
+      "cancellations": 7313,
+      "rate": 0.2204038577456299,
+      "ci_low": 0.21597616530535088,
+      "ci_high": 0.2248962839249625,
+      "diff_pp": -15.03387347848221,
+      "revenue_at_risk": 3534715.38,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "distribution_channel = Corporate",
+      "n": 6651,
+      "cancellations": 1467,
+      "rate": 0.22056833558863329,
+      "ci_low": 0.2107664833360179,
+      "ci_high": 0.23069278763229598,
+      "diff_pp": -15.01742569418187,
+      "revenue_at_risk": 286208.54000000004,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "meal = Undefined",
+      "n": 1169,
+      "cancellations": 286,
+      "rate": 0.2446535500427716,
+      "ci_low": 0.22087329618612297,
+      "ci_high": 0.27010649864455216,
+      "diff_pp": -12.608904248768042,
+      "revenue_at_risk": 110075.63,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "customer_type = Transient-Party",
+      "n": 25083,
+      "cancellations": 6381,
+      "rate": 0.25439540724793686,
+      "ci_low": 0.24904356399429547,
+      "ci_high": 0.2598224676173542,
+      "diff_pp": -11.634718528251515,
+      "revenue_at_risk": 1488676.85,
+      "verdict": "low-risk"
+    },
+    {
+      "segment": "deposit_type = Refundable",
+      "n": 162,
+      "cancellations": 36,
+      "rate": 0.2222222222222222,
+      "ci_low": 0.16505652900979678,
+      "ci_high": 0.29225649368070566,
+      "diff_pp": -14.852037030822979,
+      "revenue_at_risk": 19998.170000000002,
+      "verdict": "too small to judge"
+    },
+    {
+      "segment": "market_segment = Aviation",
+      "n": 235,
+      "cancellations": 52,
+      "rate": 0.22127659574468084,
+      "ci_low": 0.17292453011113762,
+      "ci_high": 0.2785944789971351,
+      "diff_pp": -14.946599678577115,
+      "revenue_at_risk": 16578.0,
+      "verdict": "too small to judge"
+    },
+    {
+      "segment": "distribution_channel = GDS",
+      "n": 193,
+      "cancellations": 37,
+      "rate": 0.19170984455958548,
+      "ci_low": 0.14240662876947063,
+      "ci_high": 0.2530459313113866,
+      "diff_pp": -17.903274797086652,
+      "revenue_at_risk": 12989.46,
+      "verdict": "too small to judge"
+    },
+    {
+      "segment": "distribution_channel = Other",
+      "n": 1,
+      "cancellations": 0,
+      "rate": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.7934506856227626,
+      "diff_pp": -37.0742592530452,
+      "revenue_at_risk": 0.0,
+      "verdict": "too small to judge"
+    }
+  ],
+  "segments_tested": 68,
+  "verdict_tally": {
+    "not flagged": 41,
+    "high-risk": 8,
+    "low-risk": 15,
+    "too small to judge": 4
+  },
+  "level_counts": {
+    "hotel": {
+      "City Hotel": 79158,
+      "Resort Hotel": 40046
+    },
+    "lead_time_bin": {
+      "31-90": 29528,
+      "91-180": 26420,
+      "181-365": 21533,
+      "0-7": 19632,
+      "8-30": 18944,
+      ">365": 3147
+    },
+    "deposit_type": {
+      "No Deposit": 104456,
+      "Non Refund": 14586,
+      "Refundable": 162
+    },
+    "market_segment": {
+      "Online TA": 56407,
+      "Offline TA/TO": 24181,
+      "Groups": 19790,
+      "Direct": 12581,
+      "Corporate": 5282,
+      "Complementary": 728,
+      "Aviation": 235
+    },
+    "distribution_channel": {
+      "TA/TO": 97749,
+      "Direct": 14610,
+      "Corporate": 6651,
+      "GDS": 193,
+      "Other": 1
+    },
+    "customer_type": {
+      "Transient": 89475,
+      "Transient-Party": 25083,
+      "Contract": 4072,
+      "Group": 574
+    },
+    "is_repeated_guest": {
+      "No": 115450,
+      "Yes": 3754
+    },
+    "previous_cancellations_bin": {
+      "0": 112725,
+      "1": 6048,
+      "2+": 431
+    },
+    "previous_bookings_not_canceled_bin": {
+      "0": 115592,
+      "2+": 2074,
+      "1": 1538
+    },
+    "meal": {
+      "BB": 92230,
+      "HB": 14458,
+      "SC": 10549,
+      "Undefined": 1169,
+      "FB": 798
+    },
+    "special_requests_bin": {
+      "0": 70199,
+      "1": 33180,
+      "2+": 15825
+    },
+    "adr_bin": {
+      "51-100": 55628,
+      "101-150": 35242,
+      "0-50": 11830,
+      "151-200": 11576,
+      ">200": 4928
+    },
+    "nights_bin": {
+      "0-2": 49278,
+      "3-4": 44437,
+      "5-7": 20264,
+      ">7": 5225
+    },
+    "party_size_bin": {
+      "2": 82046,
+      "1": 22581,
+      "3": 10494,
+      "4+": 4083
+    },
+    "arrival_month": {
+      "August": 13857,
+      "July": 12644,
+      "May": 11780,
+      "October": 11147,
+      "April": 11078,
+      "June": 10929,
+      "September": 10500,
+      "March": 9766,
+      "February": 8052,
+      "November": 6771,
+      "December": 6759,
+      "January": 5921
+    }
+  },
+  "leakage_suspects_0_or_100": [],
+  "not_recomputed": "duplicate-row checks: they need all 32 columns, and the critic may read only the mapped ones"
+}

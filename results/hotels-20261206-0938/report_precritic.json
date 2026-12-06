@@ -1,0 +1,36 @@
+{
+  "log": "logs/runs/hotels-v3.jsonl",
+  "run": "results/hotels-20261206-0938",
+  "critic_call_event": 99,
+  "analyst_writes_edits_before_critic": [
+    92
+  ],
+  "analyst_edits_after_critic": [
+    211,
+    213,
+    215,
+    217,
+    219,
+    221,
+    223,
+    225,
+    227,
+    230,
+    232,
+    234,
+    239
+  ],
+  "other_tool_calls_naming_report_md": [],
+  "critic_reads_of_report": 1,
+  "critic_read_params": [
+    {}
+  ],
+  "A_chars": 22439,
+  "A_lines": 222,
+  "A_equals_B": [
+    true
+  ],
+  "replay_of_fixes_equals_final_report": true,
+  "matched": true,
+  "written": "results/hotels-20261206-0938/report_precritic.md"
+}

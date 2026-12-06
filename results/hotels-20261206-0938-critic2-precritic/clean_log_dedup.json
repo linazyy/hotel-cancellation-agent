@@ -1,0 +1,62 @@
+{
+  "steps": [
+    {
+      "step": "load",
+      "rows_before": 119390,
+      "rows_after": 119390,
+      "removed": 0,
+      "reason": "read 32 non-personal columns from hotels.csv"
+    },
+    {
+      "step": "dedup",
+      "rows_before": 119390,
+      "rows_after": 87396,
+      "removed": 31994,
+      "reason": "dropped exact duplicate rows (robustness run)"
+    },
+    {
+      "step": "outcome_missing",
+      "rows_before": 87396,
+      "rows_after": 87396,
+      "removed": 0,
+      "reason": "outcome is missing"
+    },
+    {
+      "step": "party_missing",
+      "rows_before": 87396,
+      "rows_after": 87392,
+      "removed": 4,
+      "reason": "missing value in adults, children, babies"
+    },
+    {
+      "step": "party_zero",
+      "rows_before": 87392,
+      "rows_after": 87226,
+      "removed": 166,
+      "reason": "booking has 0 guests (adults + children + babies = 0)"
+    },
+    {
+      "step": "adr_invalid",
+      "rows_before": 87226,
+      "rows_after": 87225,
+      "removed": 1,
+      "reason": "adr is missing or negative"
+    },
+    {
+      "step": "adr_extreme",
+      "rows_before": 87225,
+      "rows_after": 87224,
+      "removed": 1,
+      "reason": "adr above 5000 per night (data error)"
+    },
+    {
+      "step": "lead_time_invalid",
+      "rows_before": 87224,
+      "rows_after": 87224,
+      "removed": 0,
+      "reason": "lead time missing or negative"
+    }
+  ],
+  "rows_final": 87224,
+  "output": "data/derived/hotels-20261206-0938/clean_dedup.csv"
+}

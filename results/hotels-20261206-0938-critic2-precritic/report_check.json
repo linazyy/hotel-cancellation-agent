@@ -1,0 +1,12 @@
+{
+  "numbers_checked": 426,
+  "untraceable_numbers": [],
+  "causal_phrases": [],
+  "structure_problems": [
+    "an <!-- ANALYST --> placeholder is still in the report"
+  ],
+  "critic_problems": [
+    "critic_review.md not found in the run folder"
+  ],
+  "passed": false
+}

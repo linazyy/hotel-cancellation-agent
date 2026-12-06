@@ -6,3 +6,6 @@ __pycache__/
 # rebuilt by scripts with fixed seeds (clean.py, make_variants.py)
 data/derived/*
 !data/derived/.gitkeep
+
+# full hand-check workbook (~20 MB, holds the whole data); the pivot-only copy is committed
+results/hand_checks/hotels_hand_check.xlsx

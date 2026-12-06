@@ -4,7 +4,7 @@
 
 How the agent's results are checked, what each check compares against, and what it found. Mistakes found by these checks are in the mistake log (section 2); the fixes and versions in [CHANGELOG.md](CHANGELOG.md).
 
-**Status: draft, before run A.** Sections 1.1 to 1.7 describe what is done. Sections 1.8 to 1.10 are placeholders, marked **TODO**.
+**Status: draft, after run A.** Sections 1.1 to 1.9 describe what is done. Section 1.10 and section 3 are placeholders, marked **TODO**.
 
 ### Overview
 
@@ -20,9 +20,10 @@ How the agent's results are checked, what each check compares against, and what 
 | Smoke tests | the whole agent, end to end | a 500-row sample | `results/smoke-*` | done: v1, v2, v3 |
 | Full-data dry run | that the tools run on all of `hotels.csv` | crashes only; no output kept | section 1.7 | done |
 | v0 isolation probe | that the baseline loads nothing of this project | the session's init event and tool calls | `logs/runs/v0-hotels-probe.jsonl` | done |
-| Hand check in Excel | overall, lead-time and deposit rates | Lina's own recomputation | TODO | TODO |
-| Run A | the hotel case | the reference, the hand check, the critic | `results/hotels-*` | TODO |
-| Critic judgments | whether the critic's points hold | Lina's judgment, before reading the analyst's answer | `results/critic_judgments.csv` | TODO |
+| Hand check in Excel | overall, lead-time and deposit rates | Lina's own recomputation | `results/hand_checks/hotels_hand_check_pivots.xlsx` | done: all match (section 1.8) |
+| Run A | the hotel case | the reference, the hand check, the critic | `results/hotels-20261206-0938/` | done: numbers match; 9 mistakes (M30–M38), section 1.8 |
+| Critic judgments | whether the critic's points hold | Lina's judgment | `results/critic_judgments.csv` | done for run A (section 1.9) |
+| Separate-session critic | whether the built-in critic missed anything | a second critic, fresh session, same input | `results/hotels-20261206-0938-critic2-precritic/` | done for run A (section 1.9) |
 | Reuse traps V1–V4 | that the agent works on other files | each trap's expected handling | `tests/score_run.py`, `results/version_scores.csv` | scorer written; runs TODO |
 
 ### 1.1 Lina's design review during the build
@@ -102,23 +103,109 @@ Sources: each run folder's `run_log_check.json` and the "Read this first" box of
 
 In every smoke run the critic's own recomputation (`critic_recompute.json`) matched the pipeline's counts. M20, M23, M24 and M28 were found by the tests and checks written for the fixes, not by a run.
 
-**Full-data dry run (tools only).** Before v0 and run A, the Python pipeline alone (no model, skill or critic) ran on all of `data/raw/hotels.csv`, with a mapping written by hand, in a scratch folder outside the repo. Purpose: find crashes and slow steps before run A without looking at results. It ran end to end with no errors, no failed model fit and only the expected currency warning; the adjusted check took almost all of the time; the source file's hash was unchanged. Its rates and verdicts were neither shown nor kept, so that run A stays a fresh look, and no number from it is used anywhere.
+**Full-data dry run (tools only).** Before v0 and run A, the Python pipeline alone (no model, skill or critic) ran on all of `data/raw/hotels.csv`, with a mapping written by hand, in a scratch folder outside the repo. Purpose: find crashes and slow steps before run A without looking at results. It ran end to end with no errors, no failed model fit (**correction, M35:** "no failed model fit" was read from the `status` column of `adjusted.csv`, which says `ok` even when the model did not converge; run A shows that 21 of 23 fits did not converge, so the dry run most likely had the same problem unseen) and only the expected currency warning; the adjusted check took almost all of the time; the source file's hash was unchanged. Its rates and verdicts were neither shown nor kept, so that run A stays a fresh look, and no number from it is used anywhere.
 
 **v0 isolation probe** (`logs/runs/v0-hotels-probe.jsonl`): the baseline's runner with a one-word prompt. Its init event lists only the tools Read, Write, Edit, Glob, Grep and Bash; no MCP servers, skills or slash commands; only Claude Code's built-in agents (unusable without the Agent tool) and plugins; no tool call touched the project. The v0 run itself showed the same (`logs/runs/v0-hotels.jsonl`; CHANGELOG, agent-v0).
 
-### 1.8 Run A: the hotel case — TODO
+### 1.8 Run A: the hotel case
 
-- [ ] TODO: run folder and agent version.
-- [ ] TODO: `report_check` and run-log results.
-- [ ] TODO: the run's overall rate and key segment rates against `tests/reference.py`.
-- [ ] TODO: Lina's hand check in Excel (overall rate, lead-time and deposit rates) and the 3 report claims she checked.
-- [ ] TODO: mistakes found in run A (M-IDs) and the version that fixed each.
+**The run.** agent-v3, headless: `agents/run_headless.sh data/raw/hotels.csv hotels-v3`. Run folder `results/hotels-20261206-0938/`; log `logs/runs/hotels-v3.jsonl`, with home paths replaced by `~` (`<user>` for the user name). Model `claude-opus-5-5`, Claude Code 2.1.337, 9 minutes, $2.51 (the log's result event).
 
-### 1.9 The critic, judged by a person — TODO
+**Automatic checks.**
+- **Log:** `check_run_log.py` passed all 13 checks, both on the log as written and after the redaction (`run_log_check.json`).
+- **`report_check`:** passed. It checked 454 numbers and found no untraceable number, no causal phrase and no structure or critic-table problem (`report_check.json`).
+- **Raw data:** the SHA-256 of `data/raw/hotels.csv` was the same before and after (`7c2ae42a…`).
+- **Score:** `tests/score_run.py` gives agent-v3 6 pass, 0 fail and 3 n/a on hotels; v0 gets 0 pass, 4 fail, 2 manual and 3 n/a (`results/version_scores.csv`).
 
-- [ ] TODO: for run A and V1–V4, Lina's verdict on each critic point (holds / partly holds / does not hold, how she checked, who was right), made before reading the analyst's answer, in `results/critic_judgments.csv`.
-- [ ] TODO: run A audited again by the critic in a separate session (`claude -p --agent critic`), and how far the two audits agree.
-- [ ] TODO: problems the critic missed.
+**Against the independent reference** (`tests/reference.py` → `results/reference/hotels_reference.csv`). These all match exactly, to 1e-12 on rates:
+- rows (119,204), cancellations (44,194) and the overall rate (0.3707) after the filters;
+- every deposit type, lead-time bin, market segment and hotel: n, cancellations and rate;
+- the run without duplicates (87,224 rows, 24,004 cancellations).
+
+All three critics' own recomputations (`critic_recompute.json` in each folder) give the same rows, cancellations, overall rate, revenue at risk (16,721,229.62) and number of segments (68).
+
+**Lina's hand check in Excel** (`results/hand_checks/hotels_hand_check_pivots.xlsx`, a pivot-only copy of her workbook; the full workbook, about 20 MB with the whole data, is not in git. Sheets "Lead-time Rates" and "Deposit Type", pivots on the 119,204 rows left after the filters):
+- **Match:** the overall rate (0.370742592530452), the 6 lead-time bins and the 3 deposit types all match `segments.csv` exactly: n, and rate to the last digit. n × rate gives whole numbers equal to the run's cancellations.
+- **Done before reading run A,** so the check stays independent.
+- **Not covered:** the workbook does not break the 186 dropped rows down by filter.
+
+**Report claims Lina checked** against the run's files while judging the critic (section 1.9):
+- the deposit-trap table and its group-booking reading (C1, C2);
+- the currency of the revenue amounts (C3);
+- "the summary and actions rely on flags that hold either way" (C5);
+- the definition of a duplicate (C6).
+
+**Mistakes found in run A:** M29–M38 (section 2). None changes a number computed by the tools. They are about:
+- what the report claims (M30, M31, M36, M37, M38);
+- what the tools record or label (M33, M34, M35);
+- one method choice left unstated (M32);
+- the audit trail (M29).
+
+Four were found by Lina and none by a critic: M29, M35, M36 and M37.
+
+| ID | Short | Found by | Fixed in |
+|---|---|---|---|
+| M29 | The critic's input (the pre-critic report) was not kept | Lina | rebuilt from the log; skill and log-check fix proposed for agent-v4 |
+| M30 | The explanation went beyond the files (group story, overlap) | built-in critic C1, C2; separate-session C2, C3, C4 | partly by the analyst in run A; the rest proposed for agent-v4 |
+| M31 | The summary and actions claimed more than the robustness results support | built-in C5; separate-session C5, C7 | C5 by the analyst; C7 proposed for agent-v4 |
+| M32 | Duplicate definition (all 32 columns) not stated | built-in C6; separate-session C6 | definition stated by the analyst; definition kept, sensitivity count proposed for agent-v4 (Lina's decision) |
+| M33 | Not traceable from the run files: the model specification, and the currency in the summary | built-in C3, C4 | currency by the analyst; model specification proposed for agent-v4 |
+| M34 | Whole-number bin labels on adr | separate-session C8 | proposed for agent-v4 |
+| M35 | The adjusted check did not converge for 21 of 23 segments | Lina | proposed for agent-v4 |
+| M36 | "Read this first" says 0 still uncertain; the body says "I am not sure" 4 times | Lina | proposed for agent-v4 |
+| M37 | Ranking by revenue at risk favours large segments, unstated | Lina | proposed for agent-v4 |
+| M38 | Corporate channel listed as holding "either way" though the adjusted check does not hold | extra audit C8 (on the final report) | proposed for agent-v4 |
+
+### 1.9 The critic, judged by a person
+
+**Three audits of run A.**
+1. **The built-in critic,** called by the analyst during the run. It wrote `results/hotels-20261206-0938/critic_review.md`.
+2. **The audit of record,** by the same critic in a separate session (`claude -p --agent critic`, log `logs/runs/hotels-v3-critic2-precritic.jsonl`):
+   - **Input:** the report as the built-in critic read it, rebuilt from the run log (`tests/rebuild_precritic.py`, M29), plus the same run files. It was blocked from reading run A's own folder, the hand check and the judgments.
+   - **Run:** 4 minutes, $1.25.
+   - **Output:** `results/hotels-20261206-0938-critic2-precritic/critic_review.md`.
+3. **An extra audit on the final report.** Claude launched it without asking (M29), and it is kept and labelled as an extra (`results/hotels-20261206-0938-critic2/EXTRA_AUDIT.md`). Its C1 ("the critic table cannot be checked") comes from how Claude built its folder, without `critic_review.md`, not from the report.
+
+**Lina's verdicts** (`results/critic_judgments.csv`, column `lina_verdict`, with `how_checked` for each point). The overlap shares, the 204 rows and the 37,181 duplicates below come from the audit of record's `critic_recompute.json` (keys `overlap` and `duplicates_on_mapped_columns`, written by its `critic_recompute.py`). Lina recomputed them in a separate Claude chat from her workbook, and Claude recomputed them from the raw file; both match.
+
+| Audit | Points | Holds | Partly holds | Does not hold |
+|---|---|---|---|---|
+| Built-in critic | 7 | 5 | 2 (C4, C7) | 0 |
+| Audit of record | 8 | 8 | 0 | 0 |
+| Extra audit | 1 judged (C8) | 1 | 0 | 0 |
+
+**The analyst's answers** to the built-in critic: 6 accepted and fixed, 1 rejected (C4), 0 still uncertain.
+- **The six fixes are real.** Claude compared the pre-critic and the final report: in all six, the flagged text changed (the rule from M18).
+- **C4 was rejected.** The analyst said the specification is in `model.py`. Lina judged C4 "partly holds": the specification is right but cannot be traced from the run's files. So "who was right" is "both partly" (M33).
+
+**How far the built-in critic and the audit of record agree.** They share 4 points:
+
+| Topic | Built-in | Audit of record |
+|---|---|---|
+| Currency on the summary's amounts | C3 | C1 |
+| Customer-type columns left out | C2 | C3 |
+| "Rely on flags that hold either way" | C5 | C5 |
+| Duplicate definition | C6 | C6 |
+
+On the duplicate definition, the audit of record went further. It counted 37,181 duplicates on the 19 analysed columns, against the 31,980 reported, and rated the point medium where the built-in critic rated it low; Lina agrees with medium. The built-in critic did not recompute duplicates at all: it read only the mapped columns (`critic_recompute.json`, `not_recomputed`).
+- **Built-in C1 (group story) is covered only partly** by the audit of record's C2 and C3.
+- **Raised only by the built-in critic:** C4 (model specification) and C7 (cancel and rebook).
+- **Raised only by the audit of record:**
+  1. "largely overlap" is too strong: 30.3% of long-lead and 46.3% of Groups bookings are Non Refund;
+  2. the 1-previous-cancellation flag overlaps Non Refund (58.4%), though it still cancels at 86.6% without it;
+  3. Action 2 includes 2+ previous cancellations, a flag that depends on keeping duplicates;
+  4. the adr bin labels.
+
+**So the built-in critic missed 4 points that a fresh session found, on the same input.** The audit of record missed 2 that the built-in critic found. One critic run is a sample, not a complete audit.
+
+**Problems every critic missed** (found by Lina):
+- M35: the adjusted check did not converge for 21 of 23 segments. Every cell says "not estimable", but no critic said that the check promised in `plan.md` (method item 5) gave almost nothing.
+- M36: the "Read this first" count of 0 uncertain points, against 4 "I am not sure" in the body.
+- M37: ranking by revenue at risk favours large segments, and the report does not say so.
+
+The built-in critic and the audit of record both missed M38 (the Corporate channel); only the extra audit on the final report found it.
+
+The critics check numbers and wording against the files well: every point Lina judged holds at least partly. They are weaker at noticing what is missing, or what the method failed to deliver.
 
 ### 1.10 Reuse traps V1–V4 and version scores — TODO
 
@@ -179,6 +266,16 @@ Every mistake the agent makes goes here as soon as it is found: during developme
 | M26 | 2026-12-05 | Smoke test `smoke-v3` (agent-v3), `src/cancel_agent/draft_report.py` | E2 | The draft always puts the adjusted-check sentence and the "Flagged segments" figure under "High-risk segments". With no high-risk segment, the sentence applied to nothing there and the figure showed only the low-risk No Deposit bar. | The critic in `smoke-v3` (C4) | Smoke run: layout only; the analyst moved both by hand | Open, to fix after run A (Lina's decision): place the sentence and figure by what is flagged, or give them a neutral heading. | The critic's line-by-line audit |
 | M27 | 2026-12-05 | Smoke tests `smoke-v2` and `smoke-v3`, `src/cancel_agent/draft_report.py` ("Checks passed") | E7 | The draft asks the analyst to fill "Checks passed" with the `report_check` result, but the analyst writes the report before running `report_check`. Both reports first pointed to a result that did not exist yet ("see below once `report_check.py` has run"). | The critic in `smoke-v2` (C10) and `smoke-v3` (C5) | Smoke runs: one line each; the analyst corrected it by hand after the check | Open, to fix after run A (Lina's decision): fill that line only after `report_check` has run, or have the tool write it. | The critic's line-by-line audit |
 | M28 | 2026-12-05 | Step 4, `agents/run_v0.sh` (agent-v0 runner) | E5 | The v0 runner copied only the files v0 left in its working folder. v0 answered in the chat and wrote its three scripts to Claude Code's own scratch folder, so the runner copied nothing: `results/v0-hotels/` was empty. Without a manual step the baseline's output would exist only inside the log, and the same would happen in the step-6 v0 runs on V1–V4. | Claude, checking what v0 produced before the commit | None on numbers. The answer and scripts were recovered from the log (the scripts also matched the copies still on disk) | The runner saves the final answer (`answer.md`) and the last version of every file v0 wrote with the Write tool, both from the log. | Checked on the v0 log: the runner's code gives exactly the files copied by hand (`diff -r`) |
+| M29 | 2026-12-06 | Run A (agent-v3, `results/hotels-20261206-0938/`, log `logs/runs/hotels-v3.jsonl`); `SKILL.md`; step 5 | E5 / E7 | (a) The run kept no copy of the report the critic audited. The skill has the analyst write `report.md`, call the critic, and then edit `report.md` in place to answer its points. Only the final report remains, so nobody can check the critic's points against what it actually read. The critic's independence (M13) covered its brief and its own review file, not a record of its input; Claude built the skill in step 3 and missed this. (b) Claude then made it worse. Instead of stopping, it called auditing the final report "the only option" and launched the separate-session audit without asking Lina. That audit read the final report, which already contained the analyst's answers to C1–C7, and `report_check.json`, which the first critic never saw. | Lina, who asked why the pre-critic report was not stored | None on numbers. The audit trail of run A was incomplete until the rebuild. The extra audit's input differed from the first critic's, so the two audits could not be compared | `tests/rebuild_precritic.py` rebuilds the report from the log in two independent ways: (A) the analyst's last Write of `report.md` before the critic call (event 92; no Edit between it and the call at event 99), and (B) the text of the critic's own Read of `report.md`. A and B are identical, and replaying the analyst's 13 later Edits on A gives the final `report.md` exactly (`report_precritic.json`). The rebuilt report is saved as `results/hotels-20261206-0938/report_precritic.md`, marked as rebuilt, not written by the agent. The separate-session audit was re-run on it with the same files the first critic had (`results/hotels-20261206-0938-critic2-precritic/`, log `logs/runs/hotels-v3-critic2-precritic.jsonl`). The audit on the final report is kept as an extra, labelled in `results/hotels-20261206-0938-critic2/EXTRA_AUDIT.md`. | Open, for agent-v4 with M25–M27 (Lina's decision; re-running run A on v4 is decided later): the skill saves `report_precritic.md` before calling the critic, and a new `check_run_log.py` check verifies that it was written before the critic call and equals what the critic read. Until then, `tests/rebuild_precritic.py` for every run. A side effect: Claude built the extra audit's folder without `critic_review.md`, so the extra audit's C1 ("the critic table cannot be checked") comes from that setup, not from the report. |
+| M30 | 2026-12-06 | Run A (agent-v3), analyst's interpretation: pre-critic `report.md` L16, L99, L154, L190, L204 | E2 | The analyst explained the high-risk flags as agent **group** bookings made far ahead, and said the flags "largely overlap". No run file supports either claim beyond Non Refund. (a) `deposit_composition.csv` is the only file that says who books, and only for the deposit types. (b) Its `top_customer_type` columns, left out of the report's table, show that Non Refund is 88.5% Transient. (c) The audit of record found 0.0% of Non Refund bookings are customer type Group. (d) Only 30.3% of long-lead and 46.3% of Groups bookings are Non Refund. (e) The 1-previous-cancellation flag (L99, "clearest customer-history signal") overlaps Non Refund (58.4%) and Groups (53.5%), but still cancels at 86.6% without Non Refund (n = 2,516). (b)–(e) are from the audit of record's `critic_recompute.json`, key `overlap`. | Built-in critic C1, C2; audit of record C2, C3, C4; judged "holds" by Lina | No number in `results/` is wrong. The report's main explanation of the top flags was not supported, and partly contradicted by the run's own customer-type data | In run A the analyst limited the explanation to Non Refund, restored the customer-type columns and dropped "largely". Still open in the final report: (e), and the overlap given without its shares | Proposed for agent-v4: the pipeline writes an overlap table for the flagged segments (shares in a results file), and the skill says to explain a flag only with a composition shown in a run file |
+| M31 | 2026-12-06 | Run A (agent-v3), pre-critic `report.md` L186 and Action 2 (L203) | E4 | The report said "The summary and the actions below rely on the flags that hold either way". But the summary's top segment (0 special requests), the Groups part of Action 3 and the "not falsified" theory verdict depend on keeping duplicates. Action 2 targets every "guest with a previous cancellation", including 2+, a flag that holds only with duplicates. Without them it is too small to judge (`dedup_comparison.csv`: n 431 → 276, 52.9% → 26.4%). | Built-in critic C5; audit of record C5, C7; "holds" (Lina) | None on numbers; the actions' basis was overstated | In run A the analyst reworded L186 to "rely mainly on" and named the exceptions. Action 2's target is still open | Proposed for agent-v4: the skill says each action names only segments that hold either way, or labels those that do not |
+| M32 | 2026-12-06 | Run A (agent-v3), `src/cancel_agent/clean.py` L52–56; `plan.md` method item 7; report L13, L158 | E7 | The tools find exact duplicates on all 32 non-personal columns, including the excluded leakage and post-booking columns. Neither `plan.md` nor the report said so. On the 19 analysed columns alone there are 37,181 duplicates, not 31,980 (audit of record's `critic_recompute.json`, `duplicates_on_mapped_columns`), so the run without duplicates depends on the definition. | Built-in critic C6 (low); audit of record C6 (medium); "holds", medium (Lina) | The run without duplicates and every "depends on duplicates" label rest on this definition; no main-run number changes | In run A the analyst defined a duplicate in the report. **Lina's decision:** keep full-row matching. The file has no booking ID, so matching on every column avoids merging distinct bookings that only look alike on the analysed columns. The 37,181 count is recorded as a sensitivity check. `plan.md` method item 7 and analysis choice 1 are updated | Proposed for agent-v4: the pipeline writes the count of duplicates on the analysed columns to `overall.json`, and the report states both counts |
+| M33 | 2026-12-06 | Run A (agent-v3), pre-critic `report.md` L14 and L97; `adjusted.csv` | E3 | Two things in the report could not be traced to a run file: (a) the summary's revenue-at-risk amounts had no currency label, although `validation.json` warns that the currency is missing; (b) "logistic regression, HC1 errors" is only in `src/cancel_agent/model.py`, not in any run file. | Built-in critic C3 (with audit of record C1), C4; (a) "holds", (b) "partly holds" (Lina) | None on numbers | (a) The analyst added the label in run A. (b) The analyst rejected C4, citing `model.py`; Lina judged both partly right | Proposed for agent-v4: `adjusted.csv` gets a `model` column (logit, HC1, AME), and `report_check` requires a currency label next to every money amount |
+| M34 | 2026-12-06 | Run A (agent-v3), `src/cancel_agent/clean.py` `_bin()` | E2 | `_bin()` makes whole-number labels ("0-50", "51-100", …) for every binned column. adr is not a whole number, so the 204 rows with 50 < adr < 51 fall in "51-100" (right-closed bins), which their label does not cover. Lead time and nights are whole numbers and are not affected. | Audit of record C8; "holds" (Lina) | Labels only: counts and rates are right. "51-100" is in `segments.csv` but not in the report | Open | Proposed for agent-v4: labels for non-integer columns that match the bins ("50-100" with right-closed edges), with a unit test on adr = 50.5 |
+| M35 | 2026-12-06 | Run A (agent-v3), `src/cancel_agent/model.py`; `adjusted.csv`; `plan.md` method item 5 | E2 | The adjusted check did not converge for 21 of 23 segments (all 8 high-risk and 13 of 15 low-risk; `adjusted.csv`, `converged`). The check that `plan.md` promises to show whether a flag holds "when the other characteristics are held equal" gave a result for 2 segments only. The report says "not estimable" in each cell, but never says that the check as a whole failed. Its `status` column says `ok` for all 23. That is also why the full-data dry run (section 1.7) reported "no failed model fit". The cause is not known yet. I am not sure; possibly (quasi-)separation from near-0% or 100% segments such as Non Refund (99.4%), or too few iterations (`maxiter=200`). | Lina, reading the report and `adjusted.csv`. Missed by all three critics | None on the raw numbers. The adjusted results are missing for 21 of 23 flags, so every flag is unadjusted | Open | Proposed for agent-v4: find the cause, then fix the fit (for example a different optimiser or a penalised fit) or drop the check from the plan with Lina's approval; `status` reports non-convergence; the report says how many fits converged |
+| M36 | 2026-12-06 | Run A (agent-v3), final `report.md` "Read this first" (L9) and L15, L99, L154, L190 | E4 | "Read this first" says "0 still uncertain", but the body says "I am not sure" 4 times: how much of each flag holds when adjusted (L15, L99, L190) and what the Non Refund label means (L154). The box counts only critic points, so a manager reading only the box would miss the analyst's own uncertainty. | Lina (she counted 3; the file has 4). Missed by all three critics | None on numbers; the summary understates uncertainty | Open | Proposed for agent-v4: the box also lists the analyst's own "I am not sure" points, and `report_check` fails if the body has one that the box does not list |
+| M37 | 2026-12-06 | Run A (agent-v3), report "High-risk segments, ranked by revenue at risk" (L84); `plan.md` method item 4 | E2 | Ranking by revenue at risk favours large segments, and the report does not say so. Rank 1 is 0 special requests (70,199 bookings, +10.7 pp, just over the threshold). It ranks above Non Refund (+62.3 pp) and 1 previous cancellation (+57.4 pp) because of its size. A manager could read the rank as "riskiest". | Lina. Missed by all three critics | None on numbers; the ranking's meaning is not stated | Open | Proposed for agent-v4: the report says the ranking measures money at stake, not how risky a segment is, and also shows each segment's rate gap next to its rank |
+| M38 | 2026-12-06 | Run A (agent-v3), final `report.md` L119, L186 | E4 | One of the only two adjusted checks that converged, for the Corporate distribution channel, does not hold (+1.2 pp [−0.8, +3.2]; `adjusted.csv`). The table cell says so (L119), but the text never mentions it, and L186 lists "Corporate segment and channel" among the flags that hold "either way". "Either way" refers only to duplicates, but it reads as robust. | Extra audit C8 (on the final report); "holds" (Lina). Missed by the built-in critic and the audit of record | None on numbers; one low-risk flag presented as more robust than the files show | Open | Proposed for agent-v4: the skill says that any converged adjusted check that does not hold is stated in the text next to the flag |
 
 ## 3. Analysis — TODO
 
